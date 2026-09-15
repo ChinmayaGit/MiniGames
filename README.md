@@ -140,6 +140,13 @@ Any two cards share **exactly one** symbol — tap it. First empty pile wins. Ho
 <img src="Pics/Mobile/uno2.png" width="180" alt="Uno mobile 2" />
 </p>
 
+**No Mercy** · [UnoNoMercy.html](UnoNoMercy.html)
+
+<p>
+<img src="Pics/Mobile/NM.png" width="180" alt="No Mercy mobile 1" />
+<img src="Pics/Mobile/NM1.png" width="180" alt="No Mercy mobile 2" />
+</p>
+
 **Dobble** · [Dobble.html](Dobble.html)
 
 <p>
@@ -187,6 +194,13 @@ Any two cards share **exactly one** symbol — tap it. First empty pile wins. Ho
 <img src="Pics/Desktop/uno2.png" width="320" alt="Uno desktop 2" />
 </p>
 
+**No Mercy** · [UnoNoMercy.html](UnoNoMercy.html)
+
+<p>
+<img src="Pics/Desktop/NM.png" width="320" alt="No Mercy desktop 1" />
+<img src="Pics/Desktop/NM1.png" width="320" alt="No Mercy desktop 2" />
+</p>
+
 **Dobble** · [Dobble.html](Dobble.html)
 
 <p>
@@ -217,6 +231,8 @@ npx serve .
 ```
 
 Open `http://localhost:3000/`. Deploy the **whole folder** to Netlify (`index.html`, game HTML, `docs/`, `assets/`, and `shared/`).
+
+**itch.io HTML5 zip:** `./scripts/build-itch.sh` → upload `dist/minigames-itch.zip` (see [ITCH.md](ITCH.md)).
 
 HTTPS matters for WebRTC. Same Wi‑Fi is the most reliable join path; same-ISP different homes often need mobile data or TURN.
 
