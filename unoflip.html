@@ -1017,15 +1017,15 @@
     <div class="panel">
       <label for="name">Your name</label>
       <input id="name" maxlength="16" placeholder="Enter your name" autocomplete="nickname" required />
-      <button class="btn" id="btn-create">Create room</button>
-      <div class="row">
+      <button class="btn" id="btn-create" data-mode="multi">Create room</button>
+      <div class="row" data-mode="multi">
         <div style="flex:1">
           <label for="join-code">Join a room</label>
           <input id="join-code" class="room" maxlength="4" placeholder="ABCD" autocomplete="off" />
         </div>
       </div>
-      <button class="btn blue" id="btn-join">Join friends</button>
-      <div class="join-status" id="join-status">
+      <button class="btn blue" id="btn-join" data-mode="multi">Join friends</button>
+      <div class="join-status" id="join-status" data-mode="multi">
         <div class="join-status-row">
           <span class="join-dot"></span>
           <span id="join-status-text">Connecting…</span>
@@ -1033,7 +1033,7 @@
         <div class="join-bar"><i></i></div>
       </div>
       <button class="btn ghost" id="btn-invite-leave" type="button" style="display:none;margin-top:10px">Leave this invite</button>
-      <div class="row" id="solo-home-row">
+      <div class="row" id="solo-home-row" data-mode="solo">
         <div style="flex:1">
           <label for="bot-count">Practice vs bots</label>
           <select id="bot-count">
@@ -1043,7 +1043,7 @@
           </select>
         </div>
       </div>
-      <div class="level-block">
+      <div class="level-block" data-mode="solo">
         <label class="level-label">Level <button type="button" class="info-btn" data-level-info aria-label="What does level do?">i</button></label>
         <div class="level-chips">
           <button type="button" class="level-chip" data-level="easy">Easy</button>
@@ -1052,13 +1052,13 @@
         </div>
         <p class="level-help" data-level-help>Harder levels deal more action cards (Skip, Reverse, Flip, +1 / +5, Wild). Easy favors number cards. Medium is a normal mix.</p>
       </div>
-      <button class="btn yellow" id="btn-solo">Practice solo</button>
+      <button class="btn yellow" id="btn-solo" data-mode="solo">Practice solo</button>
       <div class="error" id="home-error"></div>
-      <div class="net-warn" id="net-warn">
+      <div class="net-warn" id="net-warn" data-mode="multi">
         <b>Wi‑Fi tip</b>
         Same Wi‑Fi is easiest. Two <em>different</em> home Wi‑Fi on the <em>same ISP</em> (two routers, even a few km apart) often cannot connect. Put one phone on <strong>mobile data</strong>, or join the <strong>same Wi‑Fi</strong>. Different ISPs, or one person on mobile data, usually work at any distance.
       </div>
-      <p class="hint" id="home-hint">Share a 4-letter room code. Friends open this same Uno Flip page and join.</p>
+      <p class="hint" id="home-hint" data-mode="multi">Share a 4-letter room code. Friends open this same Uno Flip page and join.</p>
     </div>
   </div>
 

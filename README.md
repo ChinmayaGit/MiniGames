@@ -30,6 +30,7 @@ This README is the **project overview**; each game’s MD covers architecture an
 | **Uno Flip**     | [unoflip.html](unoflip.html)       | Dual-face cards + O(1) global flip                        | [UnoFlip.md](docs/UnoFlip.md)       |
 | **Cubestacc**    | [Cubestacc.html](Cubestacc.html)   | Sparse 3D cells + painter’s sort + camera yaw             | [Cubestacc.md](docs/Cubestacc.md)   |
 | **Bullet**       | [Bullet.html](Bullet.html)         | Blaster FSM: load → timing recharge → Single/Power/Fusion | [Bullet.md](docs/Bullet.md)         |
+| **Last Evidence** | [LastEvidence.html](LastEvidence.html) | Mansion deduction: room-graph BFS moves, private refutes, sound auto-notebook | [LastEvidence.md](docs/LastEvidence.md) |
 
 
 ---

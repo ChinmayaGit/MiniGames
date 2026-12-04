@@ -1,0 +1,2451 @@
+<!DOCTYPE html>
+<html lang="en" class="booting" style="--boot-bg:#12141c;--boot-accent:#f2b33d;--boot-ink:#f1ead8;--boot-title:'Opening the case file…'">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#12141c" />
+  <title>Last Evidence</title>
+  <link rel="stylesheet" href="shared/boot.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%2312141c'/><text y='68' x='50' text-anchor='middle' font-size='50'>🔍</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Special+Elite&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <link rel="stylesheet" href="shared/shell.css" />
+  <style>
+    :root {
+      --bg: #12141c;
+      --card: #1c1f2b;
+      --card2: #252939;
+      --ink: #f1ead8;
+      --muted: #a8a290;
+      --line: #343a4f;
+      --accent: #f2b33d;
+      --red: #e0574f;
+      --teal: #3fb59a;
+      --gold: #f2b33d;
+      --corr: #2a2f40;
+      --corr2: #262b3a;
+      --room: #3a3045;
+      --safe: env(safe-area-inset-top, 0px);
+    }
+    body.light {
+      --bg: #efe6d2;
+      --card: #fffaf0;
+      --card2: #f5ecd9;
+      --ink: #231f18;
+      --muted: #6e6350;
+      --line: #d3c4a3;
+      --corr: #e4d8bd;
+      --corr2: #ddd0b2;
+      --room: #c9b48f;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: Fredoka, system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100dvh;
+      overflow: hidden;
+    }
+    .play-bg {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background:
+        radial-gradient(ellipse at 20% 0%, #f2b33d14 0, transparent 55%),
+        radial-gradient(ellipse at 90% 100%, #e0574f12 0, transparent 50%),
+        var(--bg);
+    }
+    button, input, select { font-family: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+    .screen {
+      display: none; position: relative; z-index: 1;
+      min-height: 100dvh; padding: calc(14px + var(--safe)) 14px 24px;
+    }
+    .screen.active { display: flex; flex-direction: column; align-items: center; }
+    #screen-lobby.screen.active, #screen-home.screen.active, #screen-end.screen.active, #screen-game.screen.active {
+      overflow-x: hidden; overflow-y: auto; max-height: 100dvh;
+      -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    }
+    .brand { text-align: center; margin: 6px 0 4px; }
+    .brand .mag {
+      width: clamp(84px, 24vw, 120px); height: clamp(84px, 24vw, 120px); border-radius: 50%; object-fit: cover; border: 3px solid var(--accent);
+      box-shadow: 0 6px 24px #000a, 0 0 0 6px #f2b33d22; margin-bottom: 8px;
+    }
+    .brand h1 {
+      font-family: "Special Elite", Fredoka, serif;
+      font-size: clamp(36px, 8vw, 60px); letter-spacing: .02em; color: var(--accent); line-height: 1;
+    }
+    .brand p { color: var(--muted); margin-top: 8px; font-size: 15px; max-width: 420px; }
+
+    .panel {
+      width: min(440px, 100%); background: var(--card); border: 1px solid var(--line);
+      border-radius: 16px; padding: 18px; margin-top: 12px;
+    }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 6px; font-weight: 600; }
+    label:first-child { margin-top: 0; }
+    input, select {
+      width: 100%; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--line);
+      background: var(--card2); color: var(--ink); font-size: 16px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    input.room { text-transform: uppercase; letter-spacing: .3em; text-align: center; font-weight: 700; }
+    .btn {
+      display: block; width: 100%; margin-top: 12px; padding: 13px 16px; border-radius: 12px;
+      border: 0; font-size: 16px; font-weight: 700; background: var(--accent); color: #1b1408;
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn.teal { background: var(--teal); color: #06231c; }
+    .btn.red { background: var(--red); color: #fff; }
+    .btn.ghost { background: transparent; color: var(--ink); border: 2px solid var(--line); }
+    .btn.row { width: auto; padding-inline: 16px; margin-top: 0; }
+    .row { display: flex; gap: 10px; align-items: flex-end; }
+    .hint { color: var(--muted); font-size: 13px; text-align: center; margin-top: 14px; line-height: 1.45; }
+    .icon-btn {
+      width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line);
+      background: var(--card); color: var(--ink); font-size: 18px;
+    }
+    .net-warn { color: #4a3a12; }
+    .home-steps {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(440px, 100%); margin-top: 12px;
+    }
+    .home-steps div {
+      background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 8px;
+      text-align: center; font-size: 12px; color: var(--muted); line-height: 1.3;
+    }
+    .home-steps b { display: block; font-size: 22px; margin-bottom: 4px; }
+    .home-cast { display: flex; justify-content: center; margin-top: 12px; }
+    .home-cast img {
+      width: 44px; height: 44px; border-radius: 50%; object-fit: cover; margin-left: -8px;
+      border: 2px solid var(--c); box-shadow: 0 2px 6px #000a;
+    }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 14px; }
+    .toggle-row small { display: block; color: var(--muted); font-size: 12px; }
+    .switch { position: relative; width: 48px; height: 28px; flex: none; }
+    .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .switch span {
+      position: absolute; inset: 0; border-radius: 99px; background: var(--line); transition: .2s;
+    }
+    .switch span::after {
+      content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; border-radius: 50%;
+      background: #fff; transition: .2s;
+    }
+    .switch input:checked + span { background: var(--teal); }
+    .switch input:checked + span::after { transform: translateX(20px); }
+    .switch input:focus-visible + span { outline: 3px solid var(--accent); }
+
+    /* ---------- game layout ----------
+       Phone: one screen, no page scroll. Top bar · players · turn card · [board | notebook | cards | log] · bottom nav.
+       Desktop / landscape: board fills the height on the left, players + turn card + notebook on the right. */
+    #screen-game.screen.active {
+      zoom: 1; transform: none; padding: 0; height: 100dvh; max-height: 100dvh; overflow: hidden;
+      display: flex; flex-direction: column; align-items: stretch;
+    }
+    body[data-phase="game"] .zoom-bar { display: none !important; }
+    .gbar { display: flex; align-items: center; gap: 6px; padding: calc(8px + var(--safe)) 10px 6px; width: 100%; max-width: 1500px; margin: 0 auto; }
+    .gbar .code-pill { font-size: 12px; padding: 6px 10px; letter-spacing: .14em; border-radius: 10px; border-width: 1px; }
+    .gbar .grow { flex: 1; }
+    .gbar button.icon-btn, #screen-game #btn-game-leave {
+      width: 38px; height: 38px; border-radius: 11px; padding: 0; margin: 0; flex: none;
+      background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: none; font-size: 17px;
+    }
+    #screen-game #btn-game-leave { color: var(--red); font-weight: 800; }
+    .gmain {
+      flex: 1; min-height: 0; width: 100%; max-width: 1500px; margin: 0 auto;
+      display: grid; gap: 8px; padding: 0 10px 8px;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto minmax(0, 1fr);
+      grid-template-areas: "players" "banner" "main";
+    }
+    .gmain > * { min-width: 0; }
+    .players-strip { grid-area: players; }
+    .banner { grid-area: banner; }
+    .board-area { grid-area: main; min-height: 0; display: grid; place-items: center; container-type: size; }
+    .side { grid-area: main; min-height: 0; display: none; flex-direction: column; }
+    .gmain[data-view="board"] .side { display: none; }
+    .gmain:not([data-view="board"]) .board-area { display: none; }
+    .gmain:not([data-view="board"]) .side { display: flex; }
+    .bnav {
+      display: flex; gap: 4px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+      background: var(--card); border-top: 1px solid var(--line);
+    }
+    .bnav button {
+      position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px;
+      padding: 6px 2px; border: 0; border-radius: 10px; background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 700;
+    }
+    .bnav button span { font-size: 20px; line-height: 1.1; }
+    .bnav button.on { background: var(--card2); color: var(--ink); }
+    .bnav button.on span { transform: scale(1.08); }
+    .dot-new {
+      position: absolute; top: 4px; right: calc(50% - 20px); min-width: 16px; height: 16px; padding: 0 4px;
+      border-radius: 99px; background: var(--red); color: #fff; font-size: 10px; line-height: 16px; font-weight: 800;
+    }
+    @media (min-width: 900px), (orientation: landscape) and (min-width: 600px) {
+      .gmain {
+        grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+        grid-template-rows: auto auto minmax(0, 1fr);
+        grid-template-areas: "board players" "board banner" "board side";
+        gap: 10px 14px;
+      }
+      .gmain[data-view] .board-area { grid-area: board; display: grid; }
+      .gmain[data-view] .side { grid-area: side; display: flex; }
+      /* keep board + sidebar together on wide screens: board is as tall as the screen */
+      .gmain, .gbar { max-width: max(900px, calc(100dvh + 400px)); }
+      .bnav { display: none; }
+      .side .tabs { display: flex; }
+      .players-strip { flex-wrap: wrap; }
+    }
+
+    .players-strip { position: relative; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+    .players-strip::-webkit-scrollbar { display: none; }
+    .pchip {
+      display: flex; align-items: center; gap: 6px; flex: none; padding: 3px 9px 3px 3px; max-width: 170px;
+      border-radius: 99px; background: var(--card); border: 2px solid var(--line); font-size: 13px; line-height: 1.1;
+    }
+    .pchip b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+    .pchip .tok { width: 28px; height: 28px; }
+    .pchip.turn { border-color: var(--accent); background: linear-gradient(90deg, #f2b33d2a, var(--card)); }
+    .pchip.out { opacity: .5; }
+    .pchip.out b { text-decoration: line-through; }
+    .pchip.off { opacity: .6; }
+    .pchip small { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .tok {
+      display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+      font-size: 12px; font-weight: 700; color: #111; border: 2px solid #0006; flex: none;
+    }
+
+    .banner { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+    .banner.mine { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: linear-gradient(180deg, #f2b33d17, var(--card) 70%); }
+    .banner .step-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; line-height: 1.2; }
+    .banner .step-sub { color: var(--muted); font-size: 13px; margin-top: 3px; line-height: 1.4; }
+    .steps { display: flex; gap: 4px; margin-bottom: 8px; }
+    .steps span {
+      flex: 1; font-size: 11px; text-align: center; padding: 3px 2px; border-radius: 99px; background: var(--card2);
+      color: var(--muted); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .steps span.now { background: var(--accent); color: #1b1408; }
+    .steps span.done { color: var(--teal); }
+    .actions { display: flex; gap: 8px; margin-top: 10px; }
+    .actions .btn { flex: 1 1 0; min-width: 0; width: auto; margin: 0; padding: 11px 8px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .actions .btn.small { flex: 0 0 auto; padding-inline: 14px; }
+    .dice { display: inline-flex; gap: 4px; }
+    .die {
+      display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: #fff;
+      color: #111; font-size: 26px; line-height: 1; font-weight: 800; box-shadow: 0 2px 0 #0005;
+    }
+    .die.spin { animation: dieSpin .5s linear infinite; }
+    @keyframes dieSpin { 50% { transform: rotate(18deg) scale(1.08); } }
+
+    .sugg { margin-top: 8px; background: var(--card2); border-radius: 12px; padding: 8px 10px; font-size: 13px; }
+    .sugg .what { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0 0; }
+    .mini {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px 3px 3px; border-radius: 8px;
+      background: var(--card); border: 1px solid var(--line); font-size: 12px; font-weight: 600;
+    }
+    .chain { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .chain .mini { padding-left: 7px; }
+    .chain .mini.pass { color: var(--muted); }
+    .chain .mini.show { border-color: var(--teal); color: var(--teal); }
+    .chain .mini.wait { border-color: var(--accent); color: var(--accent); }
+
+    /* ---------- board: 19×19, a 3×3 grid of equal rooms (Hall in the middle) with two-wide hallways ---------- */
+    .board {
+      --bs: min(92vw, 70dvh);
+      position: relative; display: grid; width: var(--bs); height: var(--bs);
+      grid-template-columns: repeat(19, 1fr); grid-template-rows: repeat(19, 1fr);
+      background: var(--corr);
+      border: 2px solid var(--line); border-radius: 16px; overflow: hidden;
+      box-shadow: 0 12px 30px #0007;
+      user-select: none; -webkit-user-select: none;
+    }
+    @supports (width: 1cqw) { .board { --bs: min(100cqw, 100cqh); } }
+    .cell { position: relative; display: grid; place-items: center; box-shadow: inset 0 0 0 .5px #ffffff10; }
+    body.light .cell { box-shadow: inset 0 0 0 .5px #0000001a; }
+    .cell.alt { background: #ffffff06; }
+    .cell.door::before {
+      content: attr(data-arrow); position: absolute; inset: 10%; border-radius: 4px;
+      background: #f2b33d30; border: 1px solid #f2b33d80; color: var(--accent);
+      display: grid; place-items: center; font-size: max(8px, calc(var(--bs) * .022)); line-height: 1;
+    }
+    .cell.start::after { content: ""; position: absolute; inset: 22%; border-radius: 50%; border: 2px dashed #ffffff35; }
+    .cell.reach { background: #3fb59a66; cursor: pointer; animation: pulse 1.2s ease-in-out infinite; }
+    .cell.reach:hover { background: #3fb59ab0; }
+    .cell.goal { background: #3fb59a; }
+    @keyframes pulse { 50% { filter: brightness(1.35); } }
+    .cell .tok { position: relative; z-index: 1; width: 96%; height: 96%; border-width: 2px; }
+    .tok {
+      border-color: var(--c, #fff) !important; background: var(--c, #fff); overflow: hidden; padding: 0;
+      box-shadow: 0 1px 3px #000a;
+    }
+    .tok img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+    .roomb {
+      position: relative; margin: 3px; display: flex; flex-direction: column; justify-content: space-between; align-items: stretch;
+      padding: 0; overflow: visible; border: 0; border-radius: 10px; color: #fff; font: inherit; text-align: left;
+      background: var(--room) center / cover no-repeat;
+      box-shadow: inset 0 0 0 1.5px #ffffff2e, 0 2px 8px #0008;
+    }
+    .roomb::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+      background: linear-gradient(180deg, #0000 40%, #000d 100%);
+    }
+    .roomb .rtop { position: relative; display: flex; flex-wrap: wrap; gap: 3px; padding: 4px; align-items: flex-start; z-index: 1; }
+    .roomb .rtoks, .roomb .rweps { display: flex; flex-wrap: wrap; gap: 2px; }
+    .roomb .rtoks .tok { width: max(16px, calc(var(--bs) * .06)); height: max(16px, calc(var(--bs) * .06)); border-width: 2px; }
+    .roomb .wtok {
+      width: max(14px, calc(var(--bs) * .05)); height: max(14px, calc(var(--bs) * .05)); border-radius: 5px; object-fit: cover;
+      border: 1px solid #fff9; box-shadow: 0 1px 3px #000a; background: #000;
+    }
+    .roomb .rname {
+      position: relative; z-index: 1; padding: 0 6px 5px; font-size: max(10px, calc(var(--bs) * .033)); font-weight: 700; line-height: 1.05;
+      text-shadow: 0 1px 3px #000;
+    }
+    .roomb .rname small { display: block; font-size: max(8px, calc(var(--bs) * .024)); font-weight: 600; opacity: .9; margin-top: 1px; }
+    .roomb .dn { position: absolute; background: var(--accent); border-radius: 3px; z-index: 2; box-shadow: 0 0 6px #f2b33d99; }
+    .roomb .dn.v { width: 4px; }
+    .roomb .dn.h { height: 4px; }
+    .roomb .rtag {
+      position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); z-index: 3;
+      font-size: max(10px, calc(var(--bs) * .028)); font-weight: 800; padding: 3px 8px; border-radius: 99px; white-space: nowrap;
+      box-shadow: 0 2px 8px #000a; pointer-events: none;
+    }
+    .roomb.reach { cursor: pointer; box-shadow: inset 0 0 0 3px var(--teal), 0 0 0 2px #3fb59a66, 0 2px 8px #0008; animation: pulse 1.2s ease-in-out infinite; }
+    .roomb.reach .rtag { background: var(--teal); color: #06231c; }
+    .roomb.walk { cursor: pointer; }
+    .roomb .wtag {
+      position: absolute; right: 4px; top: 4px; z-index: 3; width: max(18px, calc(var(--bs) * .05)); height: max(18px, calc(var(--bs) * .05));
+      display: grid; place-items: center; border-radius: 50%; pointer-events: none;
+      background: #000a; border: 1px solid #ffffff55; font-size: max(10px, calc(var(--bs) * .026));
+    }
+    .roomb.walk:hover { box-shadow: inset 0 0 0 2px #ffffff88, 0 2px 8px #0008; }
+    .roomb.here { box-shadow: inset 0 0 0 3px var(--accent), 0 2px 8px #0008; }
+    .roomb.crossed { filter: grayscale(.9) brightness(.7); }
+    .roomb .xmark {
+      position: absolute; right: 4px; bottom: 4px; z-index: 2; width: max(14px, calc(var(--bs) * .045)); height: max(14px, calc(var(--bs) * .045));
+      border-radius: 50%; background: #000a; color: #fff; display: grid; place-items: center; font-size: max(9px, calc(var(--bs) * .026)); font-weight: 800;
+    }
+    .roomb .xmark.star { background: var(--accent); color: #1b1408; }
+
+    /* ---------- side: notebook / cards / log ---------- */
+    .side { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+    .tabs { display: none; border-bottom: 1px solid var(--line); flex: none; }
+    .tabs button {
+      position: relative; flex: 1; padding: 11px 6px; background: transparent; border: 0; color: var(--muted); font-weight: 700; font-size: 14px;
+      border-bottom: 3px solid transparent;
+    }
+    .tabs button.on { color: var(--ink); border-bottom-color: var(--accent); }
+    .tabs .dot-new { top: 6px; right: 8px; }
+    .tabpane { display: none; padding: 12px; overflow-y: auto; flex: 1; min-height: 0; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    .tabpane.on { display: block; }
+    .hand { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .hand-head {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      margin: 16px 0 8px; padding-bottom: 6px; border-bottom: 2px solid var(--line);
+    }
+    .hand-head b { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; }
+    .hand-head span { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .hand-head.suspect { border-color: #e0574f88; }
+    .hand-head.weapon { border-color: #3a7bd588; }
+    .hand-head.room { border-color: #3fb59a88; }
+    .hand .ecard { position: relative; font-size: 12px; }
+    .hand .ecard:not(.yours) { opacity: .78; }
+    .hand .ecard.yours { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 4px 12px #f2b33d33; background: linear-gradient(180deg, #f2b33d22, var(--card2)); }
+    .yours-tag {
+      position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 1; white-space: nowrap;
+      background: var(--accent); color: #1b1408; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 99px;
+      box-shadow: 0 2px 6px #0008; text-transform: uppercase; letter-spacing: .04em;
+    }
+    .ecard {
+      border-radius: 12px; padding: 6px 6px 8px; text-align: center; background: var(--card2); overflow: hidden;
+      border: 2px solid var(--line); font-weight: 600; font-size: 13px; line-height: 1.2;
+    }
+    .ecard .art { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; margin-bottom: 6px; background: #000; }
+    .ecard .nm { display: block; }
+    .th { display: inline-block; object-fit: cover; vertical-align: middle; flex: none; background: #000; border-radius: 6px; }
+    .th.suspect { border-radius: 50%; border: 2px solid var(--c, #fff); }
+    .th.xs { width: 20px; height: 20px; border-radius: 4px; }
+    .th.xs.suspect { border-radius: 50%; }
+    .th.sm { width: 30px; height: 30px; }
+    .th.md { width: 48px; height: 48px; border-radius: 10px; }
+    .ecard .cat { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-top: 4px; }
+    .ecard.suspect { border-color: #e0574f88; }
+    .ecard.weapon { border-color: #3a7bd588; }
+    .ecard.room { border-color: #3fb59a88; }
+    .note-tip { font-size: 12px; color: var(--muted); line-height: 1.4; margin: 0 0 10px; }
+    .case-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+    .case-slot {
+      display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 4px; border-radius: 12px;
+      background: linear-gradient(160deg, #7a1f1f, #3d0d0d); border: 1px solid #f2b33d66; color: #f1ead8; text-align: center;
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; line-height: 1.15;
+    }
+    .case-slot b { font-size: 20px; color: var(--accent); letter-spacing: 0; text-transform: none; }
+    .case-slot small { font-size: 11px; font-weight: 600; text-transform: none; letter-spacing: 0; opacity: .85; }
+    .case-slot.solved { background: linear-gradient(160deg, #f2b33d40, #3d2a0d); border: 2px solid var(--accent); }
+    .case-slot .th { width: 34px; height: 34px; }
+    .note-head { display: flex; align-items: baseline; justify-content: space-between; margin: 14px 0 6px; }
+    .note-head b { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+    .note-head span { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .note-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .ntile {
+      position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 30px 6px 4px; min-height: 92px;
+      border-radius: 12px; background: var(--card2); border: 2px solid transparent; color: var(--ink);
+      font-size: 12px; font-weight: 700; line-height: 1.15; text-align: center; min-width: 0;
+    }
+    .ntile .th { width: 44px; height: 44px; border-radius: 10px; }
+    .ntile .th.suspect { border-radius: 50%; }
+    .ntile .nn { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ntile .ns { display: block; max-width: 100%; font-size: 10px; color: var(--muted); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 12px; }
+    /* mark column on the right: ✓ = this is it · ✗ = not this · ? = maybe */
+    .ntile .mks { position: absolute; top: 4px; right: 4px; bottom: 4px; display: flex; flex-direction: column; justify-content: space-between; gap: 3px; }
+    .ntile .mks button {
+      width: 24px; height: 24px; flex: none; padding: 0; border-radius: 7px; display: grid; place-items: center;
+      font-size: 13px; font-weight: 800; line-height: 1; background: var(--card); color: var(--muted); border: 1px solid var(--line);
+    }
+    .ntile .mks button:disabled { opacity: 1; cursor: default; }
+    .ntile .mks button.on[data-m="✓"] { background: var(--teal); border-color: var(--teal); color: #06231c; }
+    .ntile .mks button.on[data-m="✗"] { background: var(--red); border-color: var(--red); color: #fff; }
+    .ntile .mks button.on[data-m="?"] { background: var(--accent); border-color: var(--accent); color: #1b1408; }
+    .ntile.no .th, .ntile.no .nn, .ntile.no .ns { opacity: .5; }
+    .ntile.no .th { filter: grayscale(1); }
+    .ntile.no .nn { text-decoration: line-through; }
+    .ntile.maybe { border-color: var(--accent); border-style: dashed; }
+    .ntile.env { border-color: var(--accent); background: #f2b33d26; }
+    .solved {
+      background: #f2b33d22; border: 2px solid var(--accent); border-radius: 12px; padding: 10px; font-size: 14px; margin-bottom: 10px; line-height: 1.4;
+    }
+    .log { display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.35; }
+    .log div { padding: 6px 8px; border-radius: 8px; background: var(--card2); }
+    .log div.priv { border-left: 3px solid var(--accent); }
+    .log div.big { border-left: 3px solid var(--red); }
+    .log-mode { display: flex; gap: 4px; padding: 3px; margin-bottom: 10px; border-radius: 12px; background: var(--card2); }
+    .log-mode button {
+      flex: 1; padding: 7px 6px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700;
+    }
+    .log-mode button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 4px #0006; }
+    .log.pic { gap: 8px; }
+    .log .lg-row { padding: 8px 10px; }
+    .lg-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .lg-p { display: inline-flex; align-items: center; gap: 5px; }
+    .lg-p .tok { width: 28px; height: 28px; }
+    .lg-p b { font-size: 14px; }
+    .lg-act { color: var(--muted); font-size: 13px; font-weight: 600; }
+    .lg-cards { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+    .lg-card {
+      display: flex; flex-direction: column; align-items: center; gap: 3px; width: 64px; padding: 3px 3px 4px; border-radius: 9px;
+      background: var(--card); border: 2px solid var(--line); text-align: center;
+    }
+    .lg-card img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: #000; display: block; }
+    .lg-card.suspect img { border-radius: 50%; box-shadow: 0 0 0 2px var(--c, #fff); }
+    .lg-card small { font-size: 10px; font-weight: 700; line-height: 1.1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lg-card.suspect { border-color: #e0574f88; }
+    .lg-card.weapon { border-color: #3a7bd588; }
+    .lg-card.room { border-color: #3fb59a88; }
+
+    /* overlays */
+    .ov {
+      position: fixed; inset: 0; z-index: 40; display: none; place-items: center; padding: 14px;
+      background: #000a; backdrop-filter: blur(3px);
+    }
+    .ov.show { display: grid; }
+    .sheet {
+      width: min(520px, 100%); max-height: 92dvh; overflow-y: auto; background: var(--card);
+      border: 1px solid var(--line); border-radius: 18px; padding: 18px;
+    }
+    .sheet h3 { font-size: 20px; }
+    .sheet .sub { color: var(--muted); font-size: 14px; margin-top: 4px; line-height: 1.4; }
+    .pick-label { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 14px 0 6px; }
+    .pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+    .pick button {
+      position: relative; padding: 10px 4px; border-radius: 12px; border: 2px solid var(--line); background: var(--card2);
+      color: var(--ink); font-size: 13px; font-weight: 600; line-height: 1.15;
+    }
+    .pick button { padding: 4px 4px 6px; overflow: hidden; font-size: 12px; }
+    .pick button .art { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; margin-bottom: 5px; background: #000; }
+    .pick button.no .art { filter: grayscale(1); }
+    .pick button.sel { border-color: var(--accent); background: #f2b33d2a; box-shadow: 0 0 0 2px var(--accent); }
+    .pick button.sel::before {
+      content: "✓"; position: absolute; top: 4px; left: 4px; z-index: 1; width: 20px; height: 20px; border-radius: 50%;
+      background: var(--accent); color: #1b1408; font-weight: 800; font-size: 12px; display: grid; place-items: center;
+    }
+    .pick button.no { opacity: .5; }
+    .pick button.no::after { content: "✗"; position: absolute; top: 4px; right: 7px; color: var(--muted); font-weight: 800; }
+    .pick button.yes::after { content: "★"; position: absolute; top: 4px; right: 7px; color: var(--accent); }
+    .fixed-room { display: flex; align-items: center; gap: 10px; background: var(--card2); border-radius: 12px; padding: 10px; font-weight: 700; }
+    .fixed-room .ico { font-size: 28px; }
+    .sentence { padding: 10px 12px; border-radius: 12px; background: var(--card2); font-size: 14px; line-height: 1.4; }
+    .sheet.picker { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+    .sheet.picker .sheet-body { padding: 16px 16px 10px; overflow-y: auto; min-height: 0; flex: 1; overscroll-behavior: contain; }
+    .sheet-foot { flex: none; border-top: 1px solid var(--line); padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--card); }
+    .sheet-foot .row { margin-top: 10px; }
+    .sheet-foot .btn { margin: 0; }
+    .pick-legend { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .pick-note { font-size: 11px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--muted); margin-left: 4px; }
+    .ask-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
+    .ask-pick button {
+      display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 6px; border-radius: 12px; border: 2px solid var(--line);
+      background: var(--card2); color: var(--ink); font-size: 13px; font-weight: 700; text-align: left; line-height: 1.15; min-width: 0;
+    }
+    .ask-pick button .tok { width: 30px; height: 30px; }
+    .ask-pick button small { display: block; color: var(--muted); font-size: 11px; font-weight: 600; }
+    .ask-pick button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ask-pick button.sel { border-color: var(--accent); background: #f2b33d2a; box-shadow: 0 0 0 2px var(--accent); }
+    .notice {
+      position: fixed; z-index: 45; left: 50%; top: calc(10px + var(--safe)); width: min(420px, calc(100% - 20px));
+      transform: translate(-50%, -20px); opacity: 0; pointer-events: none; transition: .25s ease;
+      background: var(--card); border: 2px solid var(--accent); border-radius: 16px; padding: 12px 14px;
+      box-shadow: 0 12px 34px #000b; font-size: 14px; line-height: 1.4;
+    }
+    .notice.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+    .notice.none { border-color: var(--teal); }
+    .notice .nt-title { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; }
+    .notice .nt-title .tok { width: 28px; height: 28px; }
+    .notice .what { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .notice .nt-sub { color: var(--muted); font-size: 12px; margin-top: 6px; }
+    .pick-legend b { color: var(--accent); }
+    @media (max-width: 600px) {
+      .ov { place-items: end stretch; padding: 0; }
+      .ov .sheet { width: 100%; max-height: 90dvh; border-radius: 20px 20px 0 0; border-bottom: 0; animation: sheetUp .22s ease-out; }
+      .ov .sheet:not(.picker) { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+    }
+    @keyframes sheetUp { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+    .warnbox { margin-top: 12px; padding: 10px; border-radius: 12px; background: #e0574f22; border: 1px solid var(--red); font-size: 14px; }
+    .reveal-card { display: grid; place-items: center; margin: 16px auto 6px; }
+    .reveal-card .ecard { width: 160px; padding: 20px 10px; font-size: 18px; animation: flipIn .5s ease; }
+    .reveal-card .ecard { padding: 8px 8px 14px; }
+    @keyframes flipIn { from { transform: rotateY(90deg); } to { transform: none; } }
+    .solution { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .solution .ecard { font-size: 13px; }
+    .help-steps { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .help-steps li { display: flex; gap: 12px; align-items: flex-start; background: var(--card2); border-radius: 12px; padding: 10px; font-size: 14px; line-height: 1.45; }
+    .help-steps li b.n {
+      flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+      background: var(--accent); color: #1b1408;
+    }
+    .end-card { text-align: center; width: min(520px, 100%); }
+    .end-card h2 { font-family: "Special Elite", Fredoka, serif; font-size: 34px; color: var(--accent); margin-top: 6px; }
+    .lobby-extra { margin-top: 6px; font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="play-bg" aria-hidden="true"></div>
+
+  <!-- HOME -->
+  <div id="screen-home" class="screen active">
+    <p class="all-games"><a href="index.html">← All games</a></p>
+    <div class="brand">
+      <img class="mag" src="assets/lastevidence/house.webp" alt="" draggable="false" />
+      <h1>Last Evidence</h1>
+      <p>Someone was murdered in the mansion. Find out <b>who</b> did it, with <b>what</b>, and <b>where</b>.</p>
+    </div>
+    <div class="home-cast" id="home-cast" aria-label="The six suspects"></div>
+    <div class="home-steps" aria-hidden="true">
+      <div><b>🎲</b>Roll &amp; walk into a room</div>
+      <div><b>💬</b>Suggest who &amp; what</div>
+      <div><b>⚖️</b>Accuse when you're sure</div>
+    </div>
+    <div class="panel">
+      <label for="name">Your name</label>
+      <input id="name" maxlength="16" placeholder="Detective name" autocomplete="nickname" required />
+      <button class="btn" id="btn-create" data-mode="multi">Create room</button>
+      <div class="row" data-mode="multi">
+        <div style="flex:1">
+          <label for="join-code" id="join-code-label">Join a room</label>
+          <input id="join-code" class="room" maxlength="4" placeholder="ABCD" autocomplete="off" />
+        </div>
+      </div>
+      <button class="btn teal" id="btn-join" data-mode="multi">Join friends</button>
+      <div class="join-status" id="join-status" data-mode="multi">
+        <div class="join-status-row"><span class="join-dot"></span><span id="join-status-text">Connecting…</span></div>
+        <div class="join-bar"><i></i></div>
+      </div>
+      <div class="row" id="solo-home-row" data-mode="solo" style="margin-top:12px">
+        <div style="flex:1">
+          <label for="solo-bots">Practice vs bots</label>
+          <select id="solo-bots">
+            <option value="2">2 bots (3 players)</option>
+            <option value="3" selected>3 bots (4 players)</option>
+            <option value="4">4 bots (5 players)</option>
+            <option value="5">5 bots (6 players)</option>
+          </select>
+        </div>
+        <button class="btn row" id="btn-solo" type="button">Play solo</button>
+      </div>
+      <button class="btn ghost" id="btn-howto" type="button">📖 How to play (1 minute)</button>
+      <div class="error" id="home-error"></div>
+      <p class="hint" id="home-hint" data-mode="multi">2–6 players. Create a room and share the 4-letter code, the link or the QR. Friends open this page and join.</p>
+    </div>
+  </div>
+
+  <!-- LOBBY -->
+  <div id="screen-lobby" class="screen">
+    <p class="all-games"><a href="index.html">← All games</a></p>
+    <div class="topbar">
+      <div>
+        <div class="room-label">Room</div>
+        <div class="code-pill" id="lobby-code">----</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn row ghost" id="btn-copy">Copy link</button>
+        <button class="btn row ghost" id="btn-lobby-leave" type="button">Leave</button>
+      </div>
+    </div>
+    <div class="lobby-grid">
+      <div class="panel" style="width:auto;margin:0">
+        <b>Detectives</b>
+        <div class="player-list" id="lobby-players"></div>
+        <div class="lobby-extra" id="lobby-extra"></div>
+        <div id="host-settings">
+          <label for="bot-count">Add bots</label>
+          <select id="bot-count"></select>
+          <label for="bot-skill">Bot skill</label>
+          <select id="bot-skill">
+            <option value="easy">Easy — only uses cards it saw</option>
+            <option value="sharp" selected>Sharp — reasons like a detective</option>
+          </select>
+          <label for="ask-mode">Who answers a suggestion?</label>
+          <select id="ask-mode">
+            <option value="one" selected>You pick one player to ask</option>
+            <option value="table">Round the table (classic board rule)</option>
+          </select>
+          <div class="toggle-row">
+            <div>Smart notebook<small>Auto-crosses cards you can logically rule out. Great for new players.</small></div>
+            <label class="switch" style="margin:0"><input type="checkbox" id="opt-helper" checked aria-label="Smart notebook" /><span></span></label>
+          </div>
+          <button class="btn teal" id="btn-start">Start investigation</button>
+        </div>
+        <p class="hint" id="lobby-hint">Waiting for the host to start…</p>
+      </div>
+      <div class="qr">
+        <img id="qr" alt="Invite QR code" />
+        <b>Scan to join</b>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div id="screen-game" class="screen">
+    <div class="gbar">
+      <div class="code-pill" id="game-code">----</div>
+      <div class="grow"></div>
+      <button class="icon-btn" id="btn-help" title="How to play" aria-label="How to play" type="button">?</button>
+      <button class="icon-btn" id="btn-mute" title="Mute sounds" aria-label="Mute sounds" type="button">🔊</button>
+      <button class="icon-btn" id="btn-theme" title="Toggle light mode" aria-label="Toggle light mode" type="button">☀️</button>
+      <button class="icon-btn" id="btn-game-leave" title="Leave game" aria-label="Leave game" type="button">✕</button>
+    </div>
+    <div class="gmain" id="gmain" data-view="board">
+      <div class="players-strip" id="players-strip"></div>
+      <div class="banner" id="banner" aria-live="polite"></div>
+      <div class="board-area" id="board-area">
+        <div class="board" id="board" role="grid" aria-label="Mansion board"></div>
+      </div>
+      <div class="side">
+        <div class="tabs" role="tablist">
+          <button class="on" data-tab="notes" role="tab" type="button">📒 Notebook</button>
+          <button data-tab="hand" role="tab" type="button">🃏 My cards</button>
+          <button data-tab="log" role="tab" type="button">📜 Log</button>
+        </div>
+        <div class="tabpane on" id="tab-notes"></div>
+        <div class="tabpane" id="tab-hand"></div>
+        <div class="tabpane" id="tab-log">
+          <div class="log-mode" role="group" aria-label="Log style">
+            <button type="button" data-logmode="text">📝 Text</button>
+            <button type="button" data-logmode="pic">🖼️ Pictures</button>
+          </div>
+          <div class="log" id="log"></div>
+        </div>
+      </div>
+    </div>
+    <nav class="bnav" aria-label="Game views">
+      <button class="on" data-view="board" type="button"><span>🗺️</span>Board</button>
+      <button data-view="notes" type="button"><span>📒</span>Notebook</button>
+      <button data-view="hand" type="button"><span>🃏</span>Cards</button>
+      <button data-view="log" type="button"><span>📜</span>Log</button>
+    </nav>
+  </div>
+
+  <!-- END -->
+  <div id="screen-end" class="screen">
+    <div class="end-card">
+      <div style="font-size:60px" id="end-emoji">🏆</div>
+      <h2 id="end-title">Case closed</h2>
+      <p id="end-sub" style="color:var(--muted);margin-top:6px"></p>
+      <div class="panel" style="width:auto">
+        <b>The secret envelope</b>
+        <div class="solution" id="end-solution"></div>
+      </div>
+      <button class="btn" id="btn-again">Play again</button>
+      <button class="btn ghost" id="btn-home">Home</button>
+    </div>
+  </div>
+
+  <!-- suggest / accuse picker -->
+  <div class="ov" id="ov-pick" role="dialog" aria-modal="true" aria-labelledby="pick-title">
+    <div class="sheet picker">
+      <div class="sheet-body">
+        <h3 id="pick-title">Make a suggestion</h3>
+        <p class="sub" id="pick-sub"></p>
+        <div id="pick-room-fixed"></div>
+        <div id="pick-suspect-wrap">
+          <div class="pick-label">Who?</div>
+          <div class="pick" id="pick-suspect"></div>
+        </div>
+        <div id="pick-weapon-wrap">
+          <div class="pick-label">With what?</div>
+          <div class="pick" id="pick-weapon"></div>
+        </div>
+        <div id="pick-ask-wrap">
+          <div class="pick-label">Ask whom?</div>
+          <div class="ask-pick" id="pick-ask"></div>
+          <p class="pick-legend">Everyone sees who you asked and the three cards. If they have none, everyone learns that. If they have one, only you see it.</p>
+        </div>
+        <div id="pick-room-wrap">
+          <div class="pick-label">Where?</div>
+          <div class="pick" id="pick-room"></div>
+        </div>
+        <p class="pick-legend">Faded ✗ = ruled out by your notebook · <b>★</b> = in the envelope</p>
+        <div class="warnbox" id="pick-warn" style="display:none">⚠️ If you are wrong you are <b>out</b> — you can't move or accuse again, but you still show cards to others.</div>
+      </div>
+      <div class="sheet-foot">
+        <div class="sentence" id="pick-sentence"></div>
+        <div class="row">
+          <button class="btn ghost" id="pick-cancel" type="button">Cancel</button>
+          <button class="btn" id="pick-ok" type="button">Suggest</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- show a card (refuter) -->
+  <div class="ov" id="ov-show" role="dialog" aria-modal="true" aria-labelledby="show-title">
+    <div class="sheet">
+      <h3 id="show-title">Show one card</h3>
+      <p class="sub" id="show-sub"></p>
+      <div class="pick" id="show-cards" style="margin-top:14px"></div>
+      <p class="hint">Only that player will see the card you pick.</p>
+    </div>
+  </div>
+
+  <!-- reveal (card shown to me / solution peek) -->
+  <div class="ov" id="ov-reveal" role="dialog" aria-modal="true" aria-labelledby="reveal-title">
+    <div class="sheet" style="text-align:center">
+      <h3 id="reveal-title"></h3>
+      <p class="sub" id="reveal-sub"></p>
+      <div class="reveal-card" id="reveal-card"></div>
+      <button class="btn teal" id="reveal-ok" type="button">Got it — mark my notebook</button>
+    </div>
+  </div>
+
+  <!-- help -->
+  <div class="ov" id="help-pick" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="sheet">
+      <h3 id="help-title">How to play</h3>
+      <ul class="help-steps">
+        <li><b class="n">1</b><div><b>The secret envelope.</b> At the start, one suspect, one weapon and one room are hidden. That's the answer. Every other card is dealt to the players.</div></li>
+        <li><b class="n">2</b><div><b>Your cards are NOT the answer.</b> Look at "Cards". Your notebook already crosses them out.</div></li>
+        <li><b class="n">3</b><div><b>Move.</b> Tap <b>Roll</b> (two dice), then tap a glowing room to walk in. Tap any other room to walk as close as you can. Corner rooms have a <b>secret passage</b> to the opposite corner, so you can use it instead of rolling.</div></li>
+        <li><b class="n">4</b><div><b>Suggest.</b> When you enter a room, choose <b>two cards to ask about</b>: the room + who, the room + what, or who + what. Then <b>pick one player to ask</b>. Everyone sees the question. If that player has neither card, everyone learns it. If they have one, they secretly show it only to you, and everyone else just sees "a card was shown". Your notebook updates by itself.</div></li>
+        <li><b class="n">5</b><div><b>Accuse.</b> When your notebook has one suspect, one weapon and one room left, tap <b>Accuse</b>. You can do it anytime on your turn. If you're right, you win. If you're wrong, you're out.</div></li>
+      </ul>
+      <p class="hint">Tip: ask the player you know least about. "Has none" answers are clues for everyone, so watch the popups on other players' turns too!</p>
+      <button class="btn teal" id="btn-help-close" type="button">Got it</button>
+    </div>
+  </div>
+
+  <div class="notice" id="notice" role="status" aria-live="polite"></div>
+
+  <div class="ov" id="reconnect-pick" role="dialog" aria-modal="true">
+    <div class="sheet" style="text-align:center">
+      <h3 id="reconnect-title">Rejoining…</h3>
+      <p class="hint" id="reconnect-sub" style="margin-top:8px">Connection dropped. Trying to get you back in.</p>
+      <button class="btn ghost" id="btn-reconnect-leave" type="button" style="margin-top:12px;width:100%">Leave table</button>
+    </div>
+  </div>
+
+  <script src="shared/kit.js"></script>
+  <script>
+    "use strict";
+    /* ================= DATA ================= */
+    const SUSPECTS = [
+      { id: "alex", name: "Alex Hunter", color: "#e8b923" },
+      { id: "blake", name: "Blake Rivers", color: "#a477e6" },
+      { id: "casey", name: "Casey Knight", color: "#43c07f" },
+      { id: "jordan", name: "Jordan Steele", color: "#4f8fe8" },
+      { id: "riley", name: "Riley Cross", color: "#ec5a4f" },
+      { id: "taylor", name: "Taylor Frost", color: "#e9edf3" },
+    ];
+    const WEAPON_POOL = [
+      { id: "dagger", name: "Dagger" },
+      { id: "candlestick", name: "Candlestick" },
+      { id: "rope", name: "Rope" },
+      { id: "pipe", name: "Lead Pipe" },
+      { id: "spanner", name: "Spanner" },
+      { id: "katana", name: "Katana" },
+      { id: "bat", name: "Bat" },
+      { id: "book", name: "Heavy Book" },
+      { id: "glass", name: "Broken Glass" },
+      { id: "cannon", name: "Cannon" },
+      { id: "shock", name: "Electricity" },
+      { id: "wire", name: "Wire" },
+      { id: "mop", name: "Mop" },
+      { id: "needle", name: "Needle" },
+      { id: "pencil", name: "Pencil" },
+      { id: "melon", name: "Watermelon" },
+      { id: "gun", name: "Machine Gun" },
+    ];
+    // Mansion: a 3×3 grid of equal 5×5 rooms on a 19×19 board, with two-wide hallways between them.
+    //  Study  | Library  | Lounge
+    //  Garden | Hall     | Dining Room      (Hall is the hub in the middle: a door on every side)
+    //  Pool   | Basement | Kitchen
+    // Every door sits in the middle of a room side and the layout is the same rotated 90°, so no side is better.
+    const N = 19;
+    const RB = [0, 7, 14];
+    const ROOM_GRID = [
+      [["study", "Study"], ["library", "Library"], ["lounge", "Lounge"]],
+      [["garden", "Garden"], ["hall", "Hall"], ["dining", "Dining Room"]],
+      [["pool", "Pool"], ["basement", "Basement"], ["kitchen", "Kitchen"]],
+    ];
+    const ROOMS = [];
+    ROOM_GRID.forEach((row, i) => row.forEach(([id, name], j) => ROOMS.push({ id, name, r0: RB[i], c0: RB[j], h: 5, w: 5 })));
+    const DOOR_CELLS = {
+      study: [[2, 5], [5, 2]], library: [[5, 9], [2, 6]], lounge: [[5, 16], [2, 13]],
+      garden: [[9, 5], [12, 2]], hall: [[6, 9], [12, 9], [9, 6], [9, 12]], dining: [[9, 13], [6, 16]],
+      pool: [[13, 2], [16, 5]], basement: [[13, 9], [16, 12]], kitchen: [[16, 13], [13, 16]],
+    };
+    // what a pick-one question is about: two of suspect (s), weapon (w) and the room you're in (r)
+    const ABOUT = { rs: "🚪 Room + 🕵️ Who", rw: "🚪 Room + 🔪 What", sw: "🕵️ Who + 🔪 What" };
+    const PASSAGE = { study: "kitchen", kitchen: "study", pool: "lounge", lounge: "pool" };
+    const PASS_ARROW = { study: "↘", kitchen: "↖", pool: "↗", lounge: "↙" };
+    const STARTS = { alex: [0, 6], blake: [0, 12], casey: [12, 18], jordan: [18, 12], riley: [18, 6], taylor: [6, 0] };
+    const DIE = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+    const DICE = 2;
+    const MAX_PLAYERS = 6;
+    const PEER_PREFIX = "lastevidencehost-";
+    const ART = "assets/lastevidence/";
+
+    const CARD = {};
+    SUSPECTS.forEach((s) => { CARD[s.id] = { id: s.id, name: s.name, img: ART + "suspects/" + s.id + ".webp", cat: "suspect", color: s.color }; });
+    WEAPON_POOL.forEach((w) => { CARD[w.id] = { id: w.id, name: w.name, img: ART + "weapons/" + w.id + ".webp", cat: "weapon" }; });
+    ROOMS.forEach((r) => { CARD[r.id] = { id: r.id, name: r.name, img: ART + "rooms/" + r.id + ".webp", cat: "room" }; });
+    const ROOM = Object.fromEntries(ROOMS.map((r) => [r.id, r]));
+    const SUS = Object.fromEntries(SUSPECTS.map((s) => [s.id, s]));
+
+    /* ================= BOARD GEOMETRY ================= */
+    const inRect = (q, r, c) => r >= q.r0 && r < q.r0 + q.h && c >= q.c0 && c < q.c0 + q.w;
+    function roomAtCell(r, c) {
+      const rm = ROOMS.find((x) => inRect(x, r, c));
+      return rm ? rm.id : null;
+    }
+    const blocked = (r, c) => !!roomAtCell(r, c);
+    // Door cells are hallway squares next to a room side. NOTCH draws the opening on the room's edge.
+    const DOORS = {}, DOOR_DIR = {}, NOTCH = {};
+    ROOMS.forEach((rm) => {
+      DOORS[rm.id] = DOOR_CELLS[rm.id].slice();
+      NOTCH[rm.id] = DOOR_CELLS[rm.id].map(([r, c]) => {
+        let edge, i;
+        if (r === rm.r0 - 1) { edge = "top"; i = c - rm.c0; DOOR_DIR[r + "," + c] = "▾"; }
+        else if (r === rm.r0 + rm.h) { edge = "bottom"; i = c - rm.c0; DOOR_DIR[r + "," + c] = "▴"; }
+        else if (c === rm.c0 - 1) { edge = "left"; i = r - rm.r0; DOOR_DIR[r + "," + c] = "▸"; }
+        else { edge = "right"; i = r - rm.r0; DOOR_DIR[r + "," + c] = "◂"; }
+        const pos = ((i + 0.2) / 5 * 100).toFixed(1) + "%";
+        const len = (0.6 / 5 * 100).toFixed(1) + "%";
+        return edge === "top" || edge === "bottom"
+          ? 'class="dn h" style="' + edge + ":-5px;left:" + pos + ";width:" + len + '"'
+          : 'class="dn v" style="' + edge + ":-5px;top:" + pos + ";height:" + len + '"';
+      });
+    });
+    const DOOR_AT = {};
+    Object.entries(DOORS).forEach(([rid, list]) => list.forEach(([r, c]) => {
+      (DOOR_AT[r + "," + c] = DOOR_AT[r + "," + c] || []).push(rid);
+    }));
+    const posKey = (p) => p.room ? p.room : p.r + "," + p.c;
+    function neighbors(key) {
+      if (ROOM[key]) return DOORS[key].map(([r, c]) => r + "," + c);
+      const [r, c] = key.split(",").map(Number);
+      const out = [];
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => {
+        const nr = r + dr, nc = c + dc;
+        if (nr < 0 || nc < 0 || nr >= N || nc >= N) return;
+        if (!blocked(nr, nc)) out.push(nr + "," + nc);
+      });
+      (DOOR_AT[key] || []).forEach((rid) => out.push(rid));
+      return out;
+    }
+    /** Distances from a start key. Rooms are end points: you can enter but not walk through. */
+    function bfs(startKey, limit) {
+      const dist = { [startKey]: 0 };
+      const q = [startKey];
+      while (q.length) {
+        const k = q.shift();
+        if (k !== startKey && ROOM[k]) continue;
+        if (limit != null && dist[k] >= limit) continue;
+        for (const n of neighbors(k)) {
+          if (dist[n] != null) continue;
+          dist[n] = dist[k] + 1;
+          q.push(n);
+        }
+      }
+      return dist;
+    }
+    function computeReach(game, pid, steps) {
+      const me = game.players.find((p) => p.id === pid);
+      const start = posKey(game.tokens[me.suspect]);
+      const dist = bfs(start, steps);
+      const occupied = new Set();
+      Object.entries(game.tokens).forEach(([sid, pos]) => { if (sid !== me.suspect && !pos.room) occupied.add(posKey(pos)); });
+      const rooms = [], cells = [];
+      Object.keys(dist).forEach((k) => {
+        if (k === start || dist[k] === 0) return;
+        if (ROOM[k]) rooms.push(k);
+        else if (!occupied.has(k)) cells.push(k);
+      });
+      return { rooms, cells };
+    }
+
+    /* ================= HELPERS ================= */
+    const rnd = (n) => Math.floor(Math.random() * n);
+    const pick = (arr) => arr[rnd(arr.length)];
+    function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+    const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+    function cardLabel(id) { const c = CARD[id]; return c ? c.name : id; }
+    /** Suspect token: portrait in a ring of the suspect's colour. */
+    function tokHtml(sid, title) {
+      const s = SUS[sid];
+      return '<span class="tok" style="--c:' + s.color + '" title="' + esc(title || s.name) + '"><img src="' + CARD[sid].img + '" alt="' + esc(s.name) + '" draggable="false"></span>';
+    }
+    /** Square / round thumbnail for any card. */
+    function thumb(id, cls) {
+      const c = CARD[id];
+      const ring = c.cat === "suspect" ? ' style="--c:' + c.color + '"' : "";
+      return '<img class="th ' + (cls || "") + " " + c.cat + '"' + ring + ' src="' + c.img + '" alt="" draggable="false">';
+    }
+    /** Inline chip: thumbnail + name (HTML contexts). */
+    /** The cards a suggestion asks about (2 in pick-one mode, 3 in classic). */
+    function sugCards(s) { return s.cards && s.cards.length ? s.cards : [s.suspect, s.weapon, s.room].filter(Boolean); }
+    function chipHtml(id) { return '<span class="mini">' + thumb(id, "xs") + esc(CARD[id].name) + "</span>"; }
+
+    /* ================= DEDUCTION ENGINE =================
+       Used for the smart notebook and for bots. Knows only what `viewer` legitimately knows:
+       own hand, cards shown to them, who passed / who showed on every suggestion, hand sizes. */
+    function knowledge(game, viewerId, smart, withLacks, publicPasses) {
+      const cards = game.allCards;
+      const players = game.players;
+      const owner = {}; const how = {};
+      const lacks = {};
+      players.forEach((p) => { lacks[p.id] = new Set(); });
+      const me = players.find((p) => p.id === viewerId);
+      if (me) {
+        me.hand.forEach((c) => { owner[c] = me.id; how[c] = "mine"; });
+        cards.forEach((c) => { if (!me.hand.includes(c)) lacks[me.id].add(c); });
+      }
+      const constraints = [];
+      for (const ev of game.history) {
+        if (ev.refuter && ev.shown && (ev.by === viewerId || ev.refuter === viewerId)) {
+          if (owner[ev.shown] == null) { owner[ev.shown] = ev.refuter; how[ev.shown] = "seen"; }
+        }
+        // easy mode still learns from its own suggestions ("nobody had these")
+        // ...and, when publicPasses is on, from every announced "has none" answer
+        if (!smart && ev.by !== viewerId && !publicPasses) continue;
+        ev.passes.forEach((pid) => ev.cards.forEach((c) => lacks[pid] && lacks[pid].add(c)));
+        if (!smart) continue;
+        if (ev.refuter && !(ev.by === viewerId || ev.refuter === viewerId)) constraints.push({ p: ev.refuter, cards: ev.cards });
+      }
+      const env = {};
+      const cats = { suspect: game.suspects, weapon: game.weapons, room: game.rooms };
+      let changed = true, guard = 0;
+      while (changed && guard++ < 50) {
+        changed = false;
+        // owned card: nobody else has it
+        for (const c of cards) {
+          if (owner[c] == null) continue;
+          players.forEach((p) => { if (p.id !== owner[c] && !lacks[p.id].has(c)) { lacks[p.id].add(c); changed = true; } });
+        }
+        if (smart) {
+          for (const k of constraints) {
+            if (k.cards.some((c) => owner[c] === k.p)) continue;
+            const rem = k.cards.filter((c) => !lacks[k.p].has(c) && owner[c] == null && !env[c]);
+            if (rem.length === 1) { owner[rem[0]] = k.p; how[rem[0]] = "ded"; changed = true; }
+          }
+          players.forEach((p) => {
+            const owned = cards.filter((c) => owner[c] === p.id).length;
+            if (owned >= p.hand.length) {
+              cards.forEach((c) => { if (owner[c] !== p.id && !lacks[p.id].has(c)) { lacks[p.id].add(c); changed = true; } });
+            }
+          });
+        }
+        for (const c of cards) {
+          if (owner[c] != null || env[c]) continue;
+          if (players.every((p) => lacks[p.id].has(c))) { env[c] = true; changed = true; }
+        }
+        for (const list of Object.values(cats)) {
+          const envCard = list.find((c) => env[c]);
+          const unknown = list.filter((c) => owner[c] == null && !env[c]);
+          if (!envCard && unknown.length === 1) { env[unknown[0]] = true; changed = true; }
+          if (smart && envCard) {
+            // every other card in the category is held by someone; if only one player can hold it, they do
+            for (const c of unknown) {
+              const can = players.filter((p) => !lacks[p.id].has(c));
+              if (can.length === 1) { owner[c] = can[0].id; how[c] = "ded"; changed = true; }
+            }
+          }
+        }
+      }
+      const out = {};
+      cards.forEach((c) => {
+        if (env[c]) out[c] = { s: "env" };
+        else if (owner[c] != null) out[c] = { s: how[c], owner: owner[c] };
+        else out[c] = { s: "?" };
+      });
+      const cand = {};
+      Object.entries(cats).forEach(([k, list]) => {
+        const e = list.find((c) => env[c]);
+        cand[k] = e ? [e] : list.filter((c) => owner[c] == null);
+      });
+      return withLacks ? { cards: out, cand, lacks } : { cards: out, cand };
+    }
+
+    /* ================= HOST GAME ENGINE ================= */
+    function createGame(seats, opts) {
+      const weapons = shuffle(WEAPON_POOL).slice(0, 6).map((w) => w.id);
+      const suspects = SUSPECTS.map((s) => s.id);
+      const rooms = ROOMS.map((r) => r.id);
+      const solution = { suspect: pick(suspects), weapon: pick(weapons), room: pick(rooms) };
+      const rest = shuffle(suspects.concat(weapons, rooms).filter((c) => c !== solution.suspect && c !== solution.weapon && c !== solution.room));
+      const chars = shuffle(suspects);
+      const players = seats.map((s, i) => ({
+        id: s.id, name: s.name, token: s.token || s.id, isBot: !!s.isBot, connected: true,
+        suspect: chars[i], hand: [], out: false, dragged: false,
+      }));
+      rest.forEach((c, i) => players[i % players.length].hand.push(c));
+      players.forEach((p) => p.hand.sort((a, b) => cardOrder(a) - cardOrder(b)));
+      const tokens = {};
+      suspects.forEach((sid) => { tokens[sid] = { r: STARTS[sid][0], c: STARTS[sid][1] }; });
+      const weaponAt = {};
+      shuffle(rooms).slice(0, 6).forEach((rid, i) => { weaponAt[weapons[i]] = rid; });
+      const game = {
+        id: Math.random().toString(36).slice(2, 9),
+        phase: "playing",
+        players, tokens, weaponAt, weapons, suspects, rooms,
+        allCards: suspects.concat(weapons, rooms),
+        solution,
+        turn: rnd(players.length),
+        step: "start", roll: 0, dice: [], rollNonce: 0, reach: null,
+        canSuggest: false, suggested: false, moved: false,
+        suggestion: null, history: [], log: [], reveal: null, peeked: {},
+        helper: opts.helper !== false, botSkill: opts.botSkill || "sharp",
+        askMode: opts.askMode === "table" ? "table" : "one",
+        winner: null, endReason: "",
+      };
+      addLog(game, "🔍 The case is open. One suspect, one weapon and one room are sealed in the envelope.");
+      addLog(game, "🎲 " + players[game.turn].name + " goes first.", null, "", { p: players[game.turn].id, act: "🎲 goes first" });
+      beginTurn(game);
+      return game;
+    }
+    function cardOrder(id) { const c = CARD[id]; return ({ suspect: 0, weapon: 100, room: 200 })[c.cat] + Object.keys(CARD).indexOf(id); }
+    /** meta (for the picture log): p = who did it, to = the other player, cards = card ids, act = short verb */
+    function addLog(game, text, only, cls, meta) {
+      game.log.push({ text, only: only || null, cls: cls || "", meta: meta || null });
+      if (game.log.length > 150) game.log.splice(0, game.log.length - 150);
+    }
+    const cur = (game) => game.players[game.turn];
+    const pname = (game, pid) => (game.players.find((p) => p.id === pid) || {}).name || "?";
+
+    function beginTurn(game) {
+      const p = cur(game);
+      game.turnNo = (game.turnNo || 0) + 1;
+      game.step = "start"; game.roll = 0; game.dice = []; game.reach = null; game.moved = false; game.suggested = false;
+      game.canSuggest = !!(p.dragged && game.tokens[p.suspect].room);
+      p.dragged = false;
+    }
+    function activePlayers(game) { return game.players.filter((p) => !p.out); }
+    function nextTurn(game) {
+      if (game.phase !== "playing") return;
+      let i = game.turn;
+      for (let k = 0; k < game.players.length; k++) {
+        i = (i + 1) % game.players.length;
+        if (!game.players[i].out) break;
+      }
+      game.turn = i;
+      game.suggestion = game.suggestion && game.suggestion.done ? Object.assign({}, game.suggestion, { old: true }) : null;
+      beginTurn(game);
+    }
+
+    /** Validate and apply one action. Returns error string or "". */
+    function act(game, pid, a) {
+      if (!game || game.phase !== "playing" || !a) return "Game is not running";
+      const p = cur(game);
+      const sug = game.suggestion;
+
+      if (a.kind === "show") {
+        if (!sug || sug.done || sug.refuter !== pid) return "Not your card to show";
+        if (!sug.matches.includes(a.card)) return "You can't show that card";
+        finishShow(game, a.card);
+        return "";
+      }
+      if (a.kind === "skip") {
+        if (pid !== "host") return "Only the host can skip";
+        if (p.connected || p.isBot) return "Player is still here";
+        if (game.step === "refuting") return "Wait for the suggestion";
+        addLog(game, "⏭️ " + p.name + " is away, turn skipped.", null, "", { p: p.id, act: "⏭️ away, skipped" });
+        nextTurn(game);
+        return "";
+      }
+      if (p.id !== pid) return "Not your turn";
+      if (p.out) return "You are out of the game";
+
+      switch (a.kind) {
+        case "roll": {
+          if (game.step !== "start") return "You already moved";
+          game.dice = Array.from({ length: DICE }, () => 1 + rnd(6));
+          game.roll = game.dice.reduce((x, y) => x + y, 0);
+          game.rollNonce++;
+          game.reach = computeReach(game, pid, game.roll);
+          game.step = "rolled";
+          if (!game.reach.rooms.length && !game.reach.cells.length) {
+            game.step = "moved"; game.moved = true;
+            addLog(game, "🚧 " + p.name + " rolled " + game.roll + " but is blocked in.", null, "", { p: p.id, act: "🚧 blocked in" });
+          }
+          return "";
+        }
+        case "passage": {
+          const here = game.tokens[p.suspect].room;
+          if (game.step !== "start" || !here || !PASSAGE[here]) return "No secret passage here";
+          game.tokens[p.suspect] = { room: PASSAGE[here] };
+          game.step = "moved"; game.moved = true; game.canSuggest = true;
+          addLog(game, "🕳️ " + p.name + " took the secret passage to the " + ROOM[PASSAGE[here]].name + ".", null, "", { p: p.id, act: PASS_ARROW[here] + " secret passage", cards: [PASSAGE[here]] });
+          return "";
+        }
+        case "move": {
+          if (game.step !== "rolled" || !game.reach) return "Roll first";
+          const to = String(a.to || "");
+          if (ROOM[to] && game.reach.rooms.includes(to)) {
+            game.tokens[p.suspect] = { room: to };
+            game.canSuggest = true;
+            addLog(game, "🚶 " + p.name + " entered the " + ROOM[to].name + ".", null, "", { p: p.id, act: "🚶 entered", cards: [to] });
+          } else if (game.reach.cells.includes(to)) {
+            const [r, c] = to.split(",").map(Number);
+            game.tokens[p.suspect] = { r, c };
+            game.canSuggest = false;
+          } else return "Can't move there";
+          game.reach = null; game.step = "moved"; game.moved = true;
+          return "";
+        }
+        case "suggest": {
+          const room = game.tokens[p.suspect].room;
+          if (!room || !game.canSuggest || game.suggested) return "You can't suggest right now";
+          if (game.step !== "start" && game.step !== "moved") return "Finish moving first";
+          // pick-one mode asks about TWO cards: room + suspect, room + weapon, or suspect + weapon
+          const about = game.askMode === "one" ? (ABOUT[a.about] ? a.about : "sw") : "srw";
+          if (about.includes("s") && !SUS[a.suspect]) return "Pick a suspect";
+          if (about.includes("w") && !game.weapons.includes(a.weapon)) return "Pick a weapon";
+          let ask = null;
+          if (game.askMode === "one") {
+            ask = a.ask ? game.players.find((x) => x.id === a.ask && x.id !== p.id) : null;
+            if (a.ask && !ask) return "Pick another player to ask";
+            if (!ask) ask = game.players[(game.turn + 1) % game.players.length];
+          }
+          startSuggestion(game, p, about.includes("s") ? a.suspect : null, about.includes("w") ? a.weapon : null, room, ask ? ask.id : null, about);
+          return "";
+        }
+        case "accuse": {
+          if (game.step === "refuting") return "Wait for the cards first";
+          if (!SUS[a.suspect] || !game.weapons.includes(a.weapon) || !ROOM[a.room]) return "Pick all three";
+          const s = game.solution;
+          const right = a.suspect === s.suspect && a.weapon === s.weapon && a.room === s.room;
+          addLog(game, "⚖️ " + p.name + " accuses " + SUS[a.suspect].name + " with the " + CARD[a.weapon].name + " in the " + ROOM[a.room].name + "!", null, "big", { p: p.id, act: "⚖️ accuses", cards: [a.suspect, a.weapon, a.room] });
+          if (right) {
+            game.phase = "over"; game.winner = p.id;
+            game.endReason = p.name + " solved the case!";
+            addLog(game, "🏆 Correct! " + p.name + " solved the case.", null, "big", { p: p.id, act: "🏆 solved the case!" });
+            return "";
+          }
+          p.out = true;
+          game.peeked[p.id] = true;
+          addLog(game, "❌ Wrong! " + p.name + " is out of the game (but still shows cards).", null, "big", { p: p.id, act: "❌ wrong — out of the game" });
+          const left = activePlayers(game);
+          if (left.length === 1) {
+            game.phase = "over"; game.winner = left[0].id;
+            game.endReason = left[0].name + " is the last detective standing.";
+            return "";
+          }
+          game.suggestion = null;
+          nextTurn(game);
+          return "";
+        }
+        case "end": {
+          if (game.step === "rolled") return "Tap where you want to move first";
+          if (game.step === "refuting") return "Wait for the cards first";
+          if (!game.moved && !game.suggested) return "Roll or use the passage first";
+          addLog(game, "⏩ " + p.name + " ended their turn.", null, "", { p: p.id, act: "⏩ ended turn" });
+          nextTurn(game);
+          return "";
+        }
+      }
+      return "Unknown action";
+    }
+
+    function startSuggestion(game, p, suspect, weapon, room, askId, about) {
+      about = about || "srw";
+      game.suggested = true; game.canSuggest = false; game.step = "refuting";
+      // pull the suspect & weapon into the room
+      if (suspect) game.tokens[suspect] = { room };
+      if (weapon) game.weaponAt[weapon] = room;
+      const pulled = suspect ? game.players.find((x) => x.suspect === suspect) : null;
+      if (pulled && pulled.id !== p.id) pulled.dragged = true;
+      // "one": only the chosen player answers. "table": clockwise until someone can disprove.
+      const order = [];
+      if (askId) order.push(askId);
+      else for (let k = 1; k < game.players.length; k++) order.push(game.players[(game.turn + k) % game.players.length].id);
+      game.suggestion = {
+        by: p.id, ask: askId || null, about, suspect, weapon, room: about.includes("r") ? room : null, at: room,
+        cards: [suspect, weapon, about.includes("r") ? room : null].filter(Boolean),
+        queue: order, passes: [], refuter: null, matches: [], shown: null, done: false, seq: Date.now() + Math.random(),
+      };
+      const cardsTxt = game.suggestion.cards.map(cardLabel);
+      addLog(game, "💬 " + p.name + (askId
+        ? " asks " + pname(game, askId) + ": " + cardsTxt.join(" or ") + "?"
+        : " suggests " + SUS[suspect].name + " with the " + CARD[weapon].name + " in the " + ROOM[room].name + "."),
+        null, "", { p: p.id, to: askId || null, act: askId ? "💬 asks" : "💬 suggests", cards: game.suggestion.cards.slice() });
+      advanceRefute(game);
+    }
+    function advanceRefute(game) {
+      const sug = game.suggestion;
+      while (sug.queue.length) {
+        const pid = sug.queue.shift();
+        const pl = game.players.find((x) => x.id === pid);
+        const matches = pl.hand.filter((c) => sug.cards.includes(c));
+        if (!matches.length) {
+          sug.passes.push(pid);
+          addLog(game, "🙅 " + pl.name + " has none of those cards." + (sug.ask ? " Everyone saw it." : ""), null, "", { p: pl.id, act: "🙅 has none of", cards: sug.cards.slice() });
+          continue;
+        }
+        sug.refuter = pid; sug.matches = matches;
+        if (pl.isBot || !pl.connected) {
+          finishShow(game, botChooseShow(game, pl, matches, sug.by));
+        }
+        return;
+      }
+      sug.done = true;
+      game.history.push({ by: sug.by, cards: sug.cards, passes: sug.passes.slice(), refuter: null, shown: null });
+      game.step = "after";
+      if (!sug.ask) addLog(game, "😮 Nobody could disprove it!", null, "big", { act: "😮 Nobody could disprove", cards: sug.cards.slice() });
+    }
+    function botChooseShow(game, pl, matches, to) {
+      const prev = game.history.filter((h) => h.refuter === pl.id && h.by === to && matches.includes(h.shown)).map((h) => h.shown);
+      return prev.length ? prev[0] : pick(matches);
+    }
+    function finishShow(game, card) {
+      const sug = game.suggestion;
+      sug.shown = card; sug.done = true;
+      game.history.push({ by: sug.by, cards: sug.cards, passes: sug.passes.slice(), refuter: sug.refuter, shown: card });
+      const from = pname(game, sug.refuter), to = pname(game, sug.by);
+      // public line has no card; the two private lines carry the card for asker and shower only
+      addLog(game, "🤫 " + from + " showed a card to " + to + ".", null, "", { p: sug.refuter, to: sug.by, act: "🤫 showed a card to" });
+      addLog(game, "👁️ " + from + " showed you " + cardLabel(card) + ".", sug.by, "priv", { p: sug.refuter, to: sug.by, act: "👁️ showed you", cards: [card] });
+      addLog(game, "👁️ You showed " + cardLabel(card) + " to " + to + ".", sug.refuter, "priv", { p: sug.refuter, to: sug.by, act: "👁️ you showed", cards: [card] });
+      game.reveal = { to: sug.by, from: sug.refuter, card, nonce: (game.reveal ? game.reveal.nonce : 0) + 1 };
+      game.step = "after";
+    }
+
+    /* ================= BOTS ================= */
+    function botStep(game) {
+      const p = cur(game);
+      if (!p.isBot || game.phase !== "playing") return false;
+      if (game.step === "refuting") return false; // waiting on a human
+      const smart = game.botSkill === "sharp";
+      const k = knowledge(game, p.id, smart, false, game.askMode === "one");
+      const solved = k.cand.suspect.length === 1 && k.cand.weapon.length === 1 && k.cand.room.length === 1;
+      if (solved) return !act(game, p.id, { kind: "accuse", suspect: k.cand.suspect[0], weapon: k.cand.weapon[0], room: k.cand.room[0] });
+      const here = game.tokens[p.suspect].room;
+      const wanted = k.cand.room.length === 1 ? game.rooms.filter((r) => r !== here) : k.cand.room;
+      if (game.step === "start") {
+        if (game.canSuggest && k.cand.room.includes(here)) return botSuggest(game, p, k, here, smart);
+        if (here && PASSAGE[here] && k.cand.room.includes(PASSAGE[here]) && Math.random() < 0.85) return !act(game, p.id, { kind: "passage" });
+        return !act(game, p.id, { kind: "roll" });
+      }
+      if (game.step === "rolled") {
+        const reach = game.reach;
+        const goodRooms = reach.rooms.filter((r) => wanted.includes(r));
+        if (goodRooms.length) return !act(game, p.id, { kind: "move", to: pick(goodRooms) });
+        if (reach.rooms.length && wanted.length === 0) return !act(game, p.id, { kind: "move", to: pick(reach.rooms) });
+        // walk toward the nearest wanted room
+        let best = null, bestD = Infinity;
+        const targets = wanted.length ? wanted : game.rooms;
+        const dmaps = targets.map((r) => bfs(r));
+        reach.cells.forEach((cell) => {
+          const d = Math.min.apply(null, dmaps.map((m) => (m[cell] == null ? 99 : m[cell])));
+          if (d < bestD) { bestD = d; best = cell; }
+        });
+        if (best) return !act(game, p.id, { kind: "move", to: best });
+        return !act(game, p.id, { kind: "move", to: pick(reach.rooms) });
+      }
+      if (game.step === "moved") {
+        if (game.canSuggest && here) return botSuggest(game, p, k, here, smart);
+        return !act(game, p.id, { kind: "end" });
+      }
+      if (game.step === "after") return !act(game, p.id, { kind: "end" });
+      return false;
+    }
+    /** Sharp bots ask the player who could still hold the most of the named cards. Easy bots ask anyone. */
+    function botChooseAsk(game, p, cards, smart) {
+      const others = game.players.filter((x) => x.id !== p.id);
+      if (game.askMode !== "one" || !smart) return pick(others).id;
+      const k = knowledge(game, p.id, true, true);
+      let best = [], bestScore = -1;
+      others.forEach((o) => {
+        const score = cards.filter((c) => !k.lacks[o.id].has(c) && (k.cards[c].owner == null || k.cards[c].owner === o.id) && k.cards[c].s !== "env").length;
+        if (score > bestScore) { bestScore = score; best = [o]; } else if (score === bestScore) best.push(o);
+      });
+      return pick(best).id;
+    }
+    function botSuggest(game, p, k, room, smart) {
+      // sharp: guess open candidates; once a category is solved, sometimes probe with any card
+      const choose = (list, all) => {
+        if (smart) return list.length === 1 && Math.random() < 0.5 ? pick(all) : pick(list);
+        return pick(Math.random() < 0.75 ? list : all);
+      };
+      const suspect = choose(k.cand.suspect, game.suspects);
+      const weapon = choose(k.cand.weapon, game.weapons);
+      let about = "srw";
+      if (game.askMode === "one") {
+        // sharp: ask about the two cards that are still open questions; easy: any pair
+        const open = { s: k.cand.suspect.length > 1 && k.cand.suspect.includes(suspect), w: k.cand.weapon.length > 1 && k.cand.weapon.includes(weapon), r: k.cand.room.length > 1 && k.cand.room.includes(room) };
+        const pairs = Object.keys(ABOUT);
+        if (smart) {
+          const score = (pr) => (open[pr[0]] ? 1 : 0) + (open[pr[1]] ? 1 : 0);
+          const top = Math.max.apply(null, pairs.map(score));
+          about = pick(pairs.filter((pr) => score(pr) === top));
+        } else about = pick(pairs);
+      }
+      const cards = [about.includes("s") && suspect, about.includes("w") && weapon, about.includes("r") && room].filter(Boolean);
+      return !act(game, p.id, { kind: "suggest", suspect, weapon, about, ask: botChooseAsk(game, p, cards, smart) });
+    }
+
+    /* ================= VIEW (per player, never leaks hands) ================= */
+    function playerView(game, pid) {
+      const me = game.players.find((p) => p.id === pid);
+      const c = cur(game);
+      const sug = game.suggestion;
+      const view = {
+        phase: game.phase, room: state.room, gameId: game.id, you: { id: pid },
+        players: game.players.map((p) => ({
+          id: p.id, name: p.name, suspect: p.suspect, isBot: p.isBot, connected: p.connected, out: p.out, handCount: p.hand.length,
+        })),
+        tokens: game.tokens, weaponAt: game.weaponAt, weapons: game.weapons,
+        turn: c.id, turnNo: game.turnNo, step: game.step, roll: game.roll, dice: game.dice || [], rollNonce: game.rollNonce,
+        reach: c.id === pid ? game.reach : null,
+        canSuggest: c.id === pid ? game.canSuggest && !game.suggested : false,
+        moved: game.moved, suggested: game.suggested,
+        suggestion: sug ? {
+          by: sug.by, ask: sug.ask, about: sug.about, cards: sug.cards, suspect: sug.suspect, weapon: sug.weapon, room: sug.room, passes: sug.passes,
+          refuter: sug.refuter, done: sug.done, old: !!sug.old, seq: sug.seq,
+          queue: sug.queue,
+          matches: sug.refuter === pid && !sug.done ? sug.matches : null,
+          shown: sug.done && (pid === sug.by || pid === sug.refuter) ? sug.shown : null,
+        } : null,
+        reveal: game.reveal && game.reveal.to === pid ? game.reveal : null,
+        log: game.log.filter((l) => !l.only || l.only === pid).slice(-80).map((l) => ({ text: l.text, cls: l.cls, meta: l.meta || null })),
+        hand: me ? me.hand : [],
+        know: me ? knowledge(game, pid, game.helper) : null,
+        helper: game.helper, askMode: game.askMode,
+        solution: game.phase === "over" || game.peeked[pid] ? game.solution : null,
+        winner: game.winner, endReason: game.endReason,
+      };
+      return view;
+    }
+
+    /* ================= NETWORK / LOBBY (shared kit) ================= */
+    const $ = MiniGames.$;
+    const toast = MiniGames.toast;
+    const showScreen = MiniGames.showScreen;
+    const showError = MiniGames.showError;
+    const requireName = MiniGames.requireName;
+    const rememberName = MiniGames.rememberName;
+    const showWarmup = MiniGames.showWarmup;
+    const hideWarmup = MiniGames.hideWarmup;
+    const waitForPeer = MiniGames.waitForPeer;
+    const randomCode = MiniGames.randomCode;
+    const setJoinStatus = MiniGames.setJoinStatus;
+    const inviteUrl = () => MiniGames.inviteUrl(state.room);
+    let turnIce = [];
+    try { turnIce = JSON.parse(localStorage.getItem("uno-turn-ice") || "[]") || []; } catch (e) { turnIce = []; }
+    const peerOptions = () => MiniGames.peerOptions(turnIce);
+
+    const state = {
+      isHost: false, solo: false, myId: null, myName: "", room: null, peer: null, conns: new Map(),
+      game: null, view: null, joinTimer: 0, connecting: false, leaving: false,
+      reconnecting: false, reconnectTimer: 0, reconnectAttempt: 0, botTimer: 0,
+      mview: "board", pane: "notes", marks: {}, marksGame: null, seenRoll: 0, seenReveal: 0, seenSug: 0, rolling: false,
+      pick: null, lastTurnPing: null,
+    };
+    const guests = new Map();
+    const COLORS = SUSPECTS.map((s) => s.color);
+
+    function mySeatToken() {
+      try {
+        let t = localStorage.getItem("lastevidence-seat-token");
+        if (!t) { t = "s" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem("lastevidence-seat-token", t); }
+        return t;
+      } catch (e) { return "s" + Math.random().toString(36).slice(2, 12); }
+    }
+    function clearJoinWait() { clearTimeout(state.joinTimer); state.joinTimer = 0; }
+    function setReconnectUi(on, text) {
+      const el = $("reconnect-pick");
+      el.classList.toggle("show", !!on);
+      state.reconnecting = !!on;
+      if (text) $("reconnect-sub").textContent = text;
+    }
+    function scheduleGuestReconnect() {
+      if (state.leaving || state.isHost || !state.room || state.solo || state.reconnectTimer) return;
+      state.reconnectAttempt += 1;
+      if (state.reconnectAttempt > 8) { setReconnectUi(true, MiniGames.wifiHint()); return; }
+      const delay = Math.min(12000, 1500 * state.reconnectAttempt);
+      setReconnectUi(true, "Retrying in " + Math.round(delay / 1000) + "s… (try " + state.reconnectAttempt + "/8)");
+      state.reconnectTimer = setTimeout(() => { state.reconnectTimer = 0; joinRoom(state.room, true); }, delay);
+    }
+
+    function lobbySnapshot() {
+      const players = [{ id: "host", name: state.myName, color: COLORS[0], connected: true }];
+      let i = 1;
+      for (const [id, meta] of guests) players.push({ id, name: meta.name, color: COLORS[i++ % COLORS.length], connected: true });
+      return { phase: "lobby", room: state.room, players, bots: botCount() };
+    }
+    function botCount() { return Math.max(0, parseInt($("bot-count").value || "0", 10) || 0); }
+    function sendLobby() {
+      const snap = lobbySnapshot();
+      applyView(Object.assign({}, snap, { you: { id: "host" } }));
+      for (const [id, conn] of state.conns) {
+        if (conn.open) { try { conn.send({ type: "state", view: Object.assign({}, snap, { you: { id } }) }); } catch (e) {} }
+      }
+    }
+    function hostBroadcast() {
+      const g = state.game;
+      if (!g) return;
+      applyView(playerView(g, "host"));
+      for (const [peerId, conn] of state.conns) {
+        const meta = guests.get(peerId);
+        if (!meta || !conn.open) continue;
+        try { conn.send({ type: "state", view: playerView(g, meta.playerId) }); } catch (e) {}
+      }
+      scheduleBots();
+    }
+    function scheduleBots() {
+      clearTimeout(state.botTimer);
+      const g = state.game;
+      if (!g || g.phase !== "playing") return;
+      const p = cur(g);
+      if (!p.isBot || g.step === "refuting") return;
+      const delay = g.step === "rolled" ? 1100 : g.step === "after" ? 2400 : 900;
+      state.botTimer = setTimeout(() => {
+        if (state.game !== g) return;
+        botStep(g);
+        hostBroadcast();
+      }, delay);
+    }
+    function hostAct(pid, a) {
+      const g = state.game;
+      if (!g) return;
+      const err = act(g, pid, a);
+      if (err) {
+        if (pid === "host") toast(err);
+        else {
+          const conn = [...state.conns.entries()].find(([peer]) => (guests.get(peer) || {}).playerId === pid);
+          if (conn && conn[1].open) try { conn[1].send({ type: "error", message: err, soft: true }); } catch (e) {}
+        }
+        return;
+      }
+      hostBroadcast();
+    }
+    function send(a) {
+      if (state.isHost) { hostAct("host", a); return; }
+      const conn = state.conns.get("host");
+      if (conn && conn.open) conn.send({ type: "act", a });
+      else toast("Not connected to host");
+    }
+    function markDisconnected(pid) {
+      const g = state.game;
+      if (!g || !g.players) return;
+      const p = g.players.find((x) => x.id === pid);
+      if (!p) return;
+      p.connected = false;
+      // if they were holding up a suggestion, show a card for them
+      const sug = g.suggestion;
+      if (g.phase === "playing" && sug && !sug.done && sug.refuter === pid) finishShow(g, botChooseShow(g, p, sug.matches, sug.by));
+      hostBroadcast();
+    }
+
+    function attachHostConn(conn) {
+      conn.on("data", (msg) => {
+        if (!msg || typeof msg !== "object") return;
+        if (msg.type === "join") {
+          const name = String(msg.name || "Player").slice(0, 16);
+          const token = String(msg.token || "").slice(0, 80);
+          if (state.game) {
+            let seated = token ? state.game.players.find((p) => p.id !== "host" && !p.isBot && p.token === token) : null;
+            if (!seated) {
+              const c = state.game.players.filter((p) => p.id !== "host" && !p.isBot && !p.connected && p.name.toLowerCase() === name.toLowerCase());
+              if (c.length === 1) seated = c[0];
+            }
+            if (seated) {
+              for (const [peer, meta] of [...guests.entries()]) {
+                if (peer !== conn.peer && meta.playerId === seated.id) {
+                  const old = state.conns.get(peer);
+                  if (old && old !== conn) try { old.close(); } catch (e) {}
+                  state.conns.delete(peer); guests.delete(peer);
+                }
+              }
+              guests.set(conn.peer, { name: seated.name, token: token || seated.token, playerId: seated.id });
+              seated.connected = true;
+              addLog(state.game, "🔌 " + seated.name + " is back.", null, "", { p: seated.id, act: "🔌 is back" });
+              hostBroadcast();
+              return;
+            }
+            conn.send({ type: "error", message: "The investigation already started" });
+            return;
+          }
+          if (!guests.has(conn.peer) && 1 + guests.size >= MAX_PLAYERS) {
+            conn.send({ type: "error", message: "Room is full (max " + MAX_PLAYERS + ")" });
+            return;
+          }
+          guests.set(conn.peer, { name, token: token || conn.peer, playerId: conn.peer });
+          fillBotOptions();
+          sendLobby();
+          return;
+        }
+        const meta = guests.get(conn.peer);
+        if (!meta) return;
+        if (msg.type === "act") hostAct(meta.playerId, msg.a);
+        if (msg.type === "leave") {
+          state.conns.delete(conn.peer); guests.delete(conn.peer);
+          try { conn.close(); } catch (e) {}
+          if (state.game) markDisconnected(meta.playerId);
+          else { fillBotOptions(); sendLobby(); }
+        }
+      });
+      conn.on("close", () => {
+        const meta = guests.get(conn.peer);
+        state.conns.delete(conn.peer); guests.delete(conn.peer);
+        if (!meta) return;
+        if (state.game) markDisconnected(meta.playerId);
+        else { fillBotOptions(); sendLobby(); }
+      });
+    }
+
+    function createRoom(isRetry) {
+      if (state.connecting && !isRetry) return;
+      const name = requireName();
+      if (!name) return;
+      state.connecting = true;
+      showWarmup("Waking up the room…", "The server can take a few seconds. Wait here — don’t tap again.");
+      waitForPeer(function () {
+        state.isHost = true; state.solo = false; state.myId = "host"; state.myName = name;
+        rememberName(name);
+        state.room = isRetry ? (state.room || randomCode()) : randomCode();
+        showError("home-error", ""); setJoinStatus("", "");
+        destroyPeer();
+        const peer = new Peer(PEER_PREFIX + state.room, peerOptions());
+        state.peer = peer;
+        peer.on("open", () => { hideWarmup(); fillBotOptions(); sendLobby(); toast("Room " + state.room + " ready"); });
+        peer.on("connection", (conn) => { state.conns.set(conn.peer, conn); attachHostConn(conn); });
+        peer.on("error", (err) => {
+          if (err.type === "unavailable-id") { state.room = randomCode(); destroyPeer(); createRoom(true); return; }
+          if (state.game || (state.view && state.view.phase === "lobby")) { toast("Network hiccup: " + (err.type || "error")); return; }
+          hideWarmup(); showError("home-error", "Could not create room. Try again."); showScreen("home");
+        });
+      }, function () {
+        hideWarmup(); showError("home-error", "Could not load multiplayer library. Check your internet and refresh.");
+      });
+    }
+
+    function joinRoom(code, reconnect) {
+      if (state.connecting && !reconnect) return;
+      const name = reconnect ? (state.myName || requireName()) : requireName();
+      if (!name) return;
+      code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
+      if (code.length !== 4) { setJoinStatus("fail", "Enter a 4-character room code."); $("join-code").focus(); return; }
+      state.connecting = true; state.leaving = false;
+      if (!reconnect) showWarmup("Finding the room…", "The server can take a few seconds. Wait here — don’t tap again.");
+      else setReconnectUi(true, "Finding the room again…");
+      waitForPeer(function () {
+        state.isHost = false; state.solo = false; state.myName = name; rememberName(name); state.room = code;
+        showError("home-error", "");
+        destroyPeer({ keepView: !!reconnect });
+        setJoinStatus(reconnect ? "" : "connecting", reconnect ? "" : ("Finding room " + code + "…"));
+        clearJoinWait();
+        state.joinTimer = setTimeout(() => {
+          if (reconnect) { state.connecting = false; scheduleGuestReconnect(); return; }
+          setJoinStatus("fail", "Timed out. Check the code and that the host is still in the lobby. Two home Wi‑Fi networks often fail — try mobile data.");
+          $("btn-join").disabled = false;
+          destroyPeer();
+        }, reconnect ? 16000 : 12000);
+        const peer = new Peer(peerOptions());
+        state.peer = peer;
+        peer.on("open", () => {
+          state.myId = peer.id;
+          if (reconnect) setReconnectUi(true, "Connecting to the host…");
+          else { setJoinStatus("joining", "Connecting to the host…"); showWarmup("Connecting to the host…", "Still waking up. Stay on this page."); }
+          const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+          state.conns.set("host", conn);
+          conn.on("open", () => {
+            if (reconnect) setReconnectUi(true, "Rejoining your seat…");
+            else setJoinStatus("joining", "Joining the lobby…");
+            conn.send({ type: "join", name: state.myName, token: mySeatToken() });
+          });
+          conn.on("data", (msg) => {
+            if (msg.type === "state") {
+              clearJoinWait();
+              state.reconnectAttempt = 0; state.connecting = false;
+              setReconnectUi(false); setJoinStatus("ok", "You're in!"); hideWarmup();
+              if (msg.view && msg.view.you) state.myId = msg.view.you.id;
+              applyView(msg.view);
+            }
+            if (msg.type === "error") {
+              if (msg.soft) { toast(msg.message); return; }
+              clearJoinWait();
+              setJoinStatus("fail", msg.message || "Could not join this room.");
+              toast(msg.message);
+              hideWarmup();
+              if (reconnect) setReconnectUi(true, msg.message);
+            }
+          });
+          conn.on("close", () => {
+            if (state.leaving) return;
+            if (state.view && (state.view.phase === "playing" || state.view.phase === "lobby")) { scheduleGuestReconnect(); return; }
+            clearJoinWait();
+            if (!state.view) setJoinStatus("fail", "Connection closed. The host may have left.");
+          });
+          conn.on("error", () => {
+            clearJoinWait();
+            if (reconnect) { state.connecting = false; scheduleGuestReconnect(); return; }
+            setJoinStatus("fail", "Could not reach the host. Check the code and try again.");
+          });
+        });
+        peer.on("error", () => {
+          clearJoinWait();
+          if (reconnect) { state.connecting = false; scheduleGuestReconnect(); return; }
+          setJoinStatus("fail", "Could not join. Check the code and that the host is still in the lobby.");
+          showScreen("home");
+        });
+      }, function () {
+        hideWarmup();
+        if (reconnect) { state.connecting = false; scheduleGuestReconnect(); return; }
+        setJoinStatus("fail", "Could not load multiplayer. Check your internet and refresh.");
+      });
+    }
+
+    function fillBotOptions() {
+      const sel = $("bot-count");
+      const humans = 1 + guests.size;
+      const prev = sel.value === "" ? null : parseInt(sel.value, 10);
+      const max = MAX_PLAYERS - humans;
+      sel.innerHTML = "";
+      for (let i = 0; i <= max; i++) {
+        const o = document.createElement("option");
+        o.value = String(i);
+        o.textContent = i === 0 ? "No bots" : i + " bot" + (i > 1 ? "s" : "") + " (" + (humans + i) + " players)";
+        sel.appendChild(o);
+      }
+      const want = prev == null ? (humans === 1 ? 2 : 0) : Math.min(prev, max);
+      sel.value = String(want);
+    }
+    const BOT_NAMES = ["Inspector Bot", "Sherbot", "Detective Byte", "Agent Cog", "Sleuth-9"];
+    function startHostGame() {
+      if (!state.isHost) return;
+      const seats = [{ id: "host", name: state.myName, token: mySeatToken() }];
+      for (const [, meta] of guests) seats.push({ id: meta.playerId, name: meta.name, token: meta.token });
+      const bots = Math.min(botCount(), MAX_PLAYERS - seats.length);
+      for (let i = 0; i < bots; i++) seats.push({ id: "bot" + i, name: BOT_NAMES[i], isBot: true });
+      if (seats.length < 2) { toast("Need at least 2 detectives — add a bot or invite a friend"); return; }
+      state.game = createGame(seats, { helper: $("opt-helper").checked, botSkill: $("bot-skill").value, askMode: $("ask-mode").value });
+      hostBroadcast();
+    }
+    function startSolo() {
+      const name = requireName();
+      if (!name) return;
+      destroyPeer();
+      state.solo = true; state.isHost = true; state.myId = "host"; state.myName = name; state.room = "SOLO";
+      rememberName(name);
+      setJoinStatus("", "");
+      const n = parseInt($("solo-bots").value, 10) || 3;
+      const seats = [{ id: "host", name }];
+      for (let i = 0; i < n; i++) seats.push({ id: "bot" + i, name: BOT_NAMES[i], isBot: true });
+      state.game = createGame(seats, { helper: true, botSkill: "sharp" });
+      hostBroadcast();
+    }
+    function playAgain() {
+      if (state.solo) { startSolo(); return; }
+      if (!state.isHost) return;
+      state.game = null; clearTimeout(state.botTimer);
+      fillBotOptions(); sendLobby();
+    }
+    function destroyPeer(opts) {
+      clearJoinWait(); clearTimeout(state.botTimer);
+      if (state.reconnectTimer) { clearTimeout(state.reconnectTimer); state.reconnectTimer = 0; }
+      state.conns.forEach((c) => { try { c.close(); } catch (e) {} });
+      state.conns.clear(); guests.clear();
+      if (state.peer) { try { state.peer.destroy(); } catch (e) {} state.peer = null; }
+      if (!(opts && opts.keepView)) { state.game = null; state.view = null; }
+      state.connecting = false;
+    }
+    function goHome() {
+      state.leaving = true;
+      setReconnectUi(false); closeAllOverlays();
+      destroyPeer();
+      state.isHost = false; state.solo = false; state.reconnectAttempt = 0;
+      MiniGames.clearInviteHome();
+      $("btn-join").disabled = false;
+      hideWarmup(); showScreen("home");
+      state.leaving = false;
+    }
+    function leaveRoom() {
+      if (state.view && state.view.phase === "playing" && !state.solo && !confirm(state.isHost ? "Leave? The game ends for everyone (you are the host)." : "Leave the investigation?")) return;
+      state.leaving = true;
+      if (!state.solo && !state.isHost) {
+        const c = state.conns.get("host");
+        if (c && c.open) try { c.send({ type: "leave" }); } catch (e) {}
+      }
+      goHome();
+    }
+
+    /* ================= SOUND ================= */
+    let muted = localStorage.getItem("lastevidence-muted") === "1";
+    let actx = null;
+    function tone(f, d, type, g) {
+      if (muted) return;
+      try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        const o = actx.createOscillator(), v = actx.createGain();
+        o.type = type || "sine"; o.frequency.value = f; v.gain.value = g || 0.06;
+        o.connect(v); v.connect(actx.destination);
+        o.start(); v.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + d); o.stop(actx.currentTime + d);
+      } catch (e) {}
+    }
+    function sfx(k) {
+      if (k === "turn") { tone(660, .15); setTimeout(() => tone(880, .2), 120); }
+      if (k === "roll") { for (let i = 0; i < 4; i++) setTimeout(() => tone(200 + rnd(200), .05, "square", .03), i * 70); }
+      if (k === "reveal") { tone(520, .12, "triangle"); setTimeout(() => tone(780, .25, "triangle"), 110); }
+      if (k === "win") [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .25, "triangle"), i * 130));
+      if (k === "lose") [400, 300, 220].forEach((f, i) => setTimeout(() => tone(f, .3, "sawtooth", .04), i * 160));
+    }
+
+    /* ================= RENDER ================= */
+    function applyView(view) {
+      state.view = view;
+      if (!view) return;
+      if (view.phase === "lobby") { closeAllOverlays(); renderLobby(view); showScreen("lobby"); return; }
+      if (view.phase === "over") { closeAllOverlays(); renderEnd(view); showScreen("end"); return; }
+      if (state.marksGame !== view.gameId) {
+        state.marksGame = view.gameId; state.marks = {};
+        setView("board");
+        state.seenRoll = view.rollNonce; state.seenReveal = view.reveal ? view.reveal.nonce : 0;
+        try { state.marks = JSON.parse(localStorage.getItem("lastevidence-marks-" + view.gameId) || "{}"); } catch (e) {}
+        if (!localStorage.getItem("lastevidence-seen-help")) { $("help-pick").classList.add("show"); localStorage.setItem("lastevidence-seen-help", "1"); }
+      }
+      showScreen("game");
+      renderGame(view);
+    }
+
+    function renderLobby(view) {
+      $("lobby-code").textContent = view.room;
+      MiniGames.renderPlayerList(view.players, view.you.id);
+      MiniGames.setQr(inviteUrl());
+      $("host-settings").style.display = state.isHost ? "" : "none";
+      $("lobby-hint").textContent = state.isHost
+        ? "Share the code, link or QR. Add bots to fill seats, then start."
+        : "Waiting for the host to start…";
+      $("lobby-extra").textContent = view.bots ? "+ " + view.bots + " bot" + (view.bots > 1 ? "s" : "") + " will join" : "";
+    }
+
+    function renderEnd(view) {
+      const won = view.winner === view.you.id;
+      const w = view.players.find((p) => p.id === view.winner);
+      $("end-emoji").textContent = won ? "🏆" : "🔍";
+      $("end-title").textContent = won ? "You solved it!" : "Case closed";
+      $("end-sub").textContent = view.endReason || (w ? w.name + " wins" : "");
+      const s = view.solution;
+      $("end-solution").innerHTML = s ? [s.suspect, s.weapon, s.room].map(cardHtml).join("") : "";
+      $("btn-again").style.display = state.isHost ? "" : "none";
+      $("btn-again").textContent = state.solo ? "Play again" : "Back to lobby";
+      if (state.lastEnd !== view.gameId) { state.lastEnd = view.gameId; sfx(won ? "win" : "lose"); }
+    }
+
+    function cardHtml(id) {
+      const c = CARD[id];
+      return '<div class="ecard ' + c.cat + '"><img class="art" src="' + c.img + '" alt="" draggable="false"><span class="nm">' + esc(c.name) +
+        '</span><span class="cat">' + c.cat + "</span></div>";
+    }
+    function me(view) { return view.players.find((p) => p.id === view.you.id); }
+    function playerBySuspect(view, sid) { return view.players.find((p) => p.suspect === sid); }
+
+    function renderGame(view) {
+      $("game-code").textContent = state.solo ? "SOLO" : view.room;
+      const myTurn = view.turn === view.you.id;
+      // phone: after rolling, jump to the board so the glowing rooms are right there
+      if (myTurn && view.step === "rolled" && state.mview !== "board" && state.autoBoard !== view.rollNonce) {
+        state.autoBoard = view.rollNonce;
+        setView("board");
+      }
+      renderPlayers(view);
+      renderBanner(view);
+      renderBoard(view);
+      renderNotes(view);
+      renderHand(view);
+      renderLog(view);
+      updateBadges(view);
+      handleModals(view);
+      autoPrompt(view);
+      const turnKey = view.gameId + ":" + view.turnNo;
+      if (myTurn && state.pingedTurn !== turnKey) { state.pingedTurn = turnKey; sfx("turn"); }
+    }
+
+    /* ---------- views: phone bottom nav (board / notes / cards / log) + desktop side tabs ---------- */
+    const WIDE_MQ = window.matchMedia("(min-width: 900px), (orientation: landscape) and (min-width: 600px)");
+    function setView(v) {
+      state.mview = v;
+      if (v !== "board") state.pane = v;
+      $("gmain").dataset.view = v;
+      document.querySelectorAll(".bnav button").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
+      document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === state.pane));
+      document.querySelectorAll(".tabpane").forEach((p) => p.classList.toggle("on", p.id === "tab-" + state.pane));
+      if (state.view && state.view.phase === "playing") updateBadges(state.view);
+    }
+    function notesVisible() { return WIDE_MQ.matches ? state.pane === "notes" : state.mview === "notes"; }
+    function updateBadges(view) {
+      const k = view.know;
+      if (!k) return;
+      const known = Object.values(k.cards).filter((x) => x.s !== "?").length;
+      if (state.knownGame !== view.gameId) { state.knownGame = view.gameId; state.knownSeen = known; }
+      if (notesVisible() || known < state.knownSeen) state.knownSeen = known;
+      const fresh = known - state.knownSeen;
+      document.querySelectorAll('.bnav [data-view="notes"], .tabs [data-tab="notes"]').forEach((b) => {
+        let d = b.querySelector(".dot-new");
+        if (fresh > 0) {
+          if (!d) { d = document.createElement("i"); d.className = "dot-new"; b.appendChild(d); }
+          d.textContent = "+" + fresh;
+        } else if (d) d.remove();
+      });
+    }
+    /** Entering a room opens the suggestion picker straight away (once per turn). */
+    function autoPrompt(view) {
+      const mine = me(view);
+      if (view.turn !== view.you.id || !mine || mine.out) return;
+      if (view.step !== "moved" || !view.canSuggest || !view.moved) return;
+      const key = view.gameId + ":" + view.turnNo;
+      if (state.autoPick === key) return;
+      state.autoPick = key;
+      setTimeout(() => {
+        const v = state.view;
+        if (!v || v.gameId !== view.gameId || v.turnNo !== view.turnNo || v.step !== "moved" || !v.canSuggest) return;
+        if (document.querySelector(".ov.show")) return;
+        openPicker("suggest");
+      }, 650);
+    }
+
+    function renderPlayers(view) {
+      const strip = $("players-strip");
+      strip.innerHTML = view.players.map((p) => {
+        const cls = ["pchip"];
+        if (p.id === view.turn) cls.push("turn");
+        if (p.out) cls.push("out");
+        if (!p.connected && !p.isBot) cls.push("off");
+        const tag = p.id === view.you.id ? "You" : p.isBot ? "Bot" : !p.connected ? "Away" : "";
+        return '<div class="' + cls.join(" ") + '" title="' + esc(p.name + " plays " + SUS[p.suspect].name) + '">' + tokHtml(p.suspect) +
+          "<div><b>" + esc(p.name) + "</b><small>" + (tag ? tag + " · " : "") + p.handCount + " cards" + (p.out ? " · out" : "") + "</small></div></div>";
+      }).join("");
+      const t = strip.querySelector(".turn");
+      if (t && strip.scrollWidth > strip.clientWidth) {
+        const l = t.offsetLeft;
+        if (l < strip.scrollLeft || l + t.offsetWidth > strip.scrollLeft + strip.clientWidth) strip.scrollTo({ left: Math.max(0, l - 8), behavior: "smooth" });
+      }
+    }
+
+    function stepsBar(active) {
+      const labels = ["1 Move", "2 Suggest", "3 End / Accuse"];
+      return '<div class="steps">' + labels.map((l, i) => '<span class="' + (i === active ? "now" : i < active ? "done" : "") + '">' + (i < active ? "✓ " : "") + l + "</span>").join("") + "</div>";
+    }
+    function diceHtml(view) {
+      const d = view.dice && view.dice.length ? view.dice : view.roll ? [view.roll] : [];
+      return '<span class="dice">' + d.map((n) => '<span class="die' + (state.rolling ? " spin" : "") + '">' + (state.rolling ? DIE[1 + rnd(6)] : DIE[n]) + "</span>").join("") + "</span>";
+    }
+
+    function renderBanner(view) {
+      const b = $("banner");
+      const myTurn = view.turn === view.you.id;
+      const cp = view.players.find((p) => p.id === view.turn);
+      const mine = me(view);
+      const here = myTurn ? view.tokens[cp.suspect].room : null;
+      b.classList.toggle("mine", myTurn);
+      let html = "";
+      const btns = [];
+      if (myTurn && mine && !mine.out) {
+        const solvedHint = view.know && view.know.cand.suspect.length === 1 && view.know.cand.weapon.length === 1 && view.know.cand.room.length === 1;
+        const accuse = (main) => '<button class="btn red' + (main ? "" : " small") + '" data-act="accuse">⚖️ Accuse' + (solvedHint ? " ⭐" : "") + "</button>";
+        if (view.step === "start") {
+          html += stepsBar(0);
+          html += '<div class="step-title">🎯 Your turn!</div>';
+          let sub = "Roll the dice, then tap a room on the board.";
+          if (here && PASSAGE[here]) sub = "Roll the dice, or take the <b>secret passage</b> to the " + ROOM[PASSAGE[here]].name + ".";
+          if (view.canSuggest) sub = "You were pulled into the <b>" + ROOM[here].name + "</b>. Suggest right here, or roll to move on.";
+          if (solvedHint) sub = "⭐ Your notebook says you know the answer. <b>Accuse</b> now!";
+          html += '<div class="step-sub">' + sub + "</div>";
+          if (view.canSuggest) btns.push('<button class="btn teal" data-act="suggest">💬 Suggest</button>');
+          btns.push('<button class="btn" data-act="roll">🎲 Roll</button>');
+          if (here && PASSAGE[here]) btns.push('<button class="btn teal" data-act="passage">' + PASS_ARROW[here] + " " + ROOM[PASSAGE[here]].name + "</button>");
+          btns.push(accuse(solvedHint));
+        } else if (view.step === "rolled") {
+          html += stepsBar(0);
+          html += '<div class="step-title">' + diceHtml(view) + " You rolled " + view.roll + "</div>";
+          html += '<div class="step-sub">' + (view.reach && view.reach.rooms.length
+            ? "Tap a <b>glowing room</b> to walk in. Tap any other room to walk closer to it."
+            : "No room is in reach. Tap the room you want, and you'll walk as close as you can.") + "</div>";
+        } else if (view.step === "moved" || view.step === "after") {
+          const canS = view.canSuggest && here;
+          html += stepsBar(canS ? 1 : 2);
+          if (canS) {
+            html += '<div class="step-title">' + thumb(here, "sm") + " You're in the " + ROOM[here].name + "</div>";
+            html += '<div class="step-sub">Who did it, and with what, here in the ' + ROOM[here].name + "?</div>";
+            btns.push('<button class="btn teal" data-act="suggest">💬 Suggest</button>');
+            btns.push('<button class="btn ghost small" data-act="end">End turn</button>');
+          } else {
+            const sugDone = view.suggestion && view.suggestion.done && !view.suggestion.old && view.suggestion.by === view.you.id;
+            html += '<div class="step-title">✅ ' + (sugDone ? "Suggestion done" : "Move done") + "</div>";
+            html += '<div class="step-sub">' + (solvedHint
+              ? "⭐ One suspect, one weapon and one room left. Time to <b>accuse</b>!"
+              : sugDone ? "Check your notebook, then end your turn."
+              : here ? "You already suggested in this room this turn." : "You're in the hallway. End your turn and keep heading for a room.") + "</div>";
+            if (solvedHint) { btns.push(accuse(true)); btns.push('<button class="btn ghost small" data-act="end">End turn</button>'); }
+            else { btns.push('<button class="btn" data-act="end">⏩ End turn</button>'); btns.push(accuse(false)); }
+          }
+        } else if (view.step === "refuting") {
+          html += stepsBar(1);
+          html += '<div class="step-title">⏳ Asking the others…</div>';
+        }
+      } else {
+        const who = cp ? esc(cp.name) : "?";
+        html += '<div class="step-title">' + tokHtml(cp.suspect) + " " + who + "'s turn " + (view.roll && view.step !== "start" ? diceHtml(view) : "") + "</div>";
+        let sub = "";
+        if (view.step === "start") sub = cp.isBot ? "Thinking…" : "Rolling the dice…";
+        else if (view.step === "rolled") sub = "Moving…";
+        else if (view.step === "refuting") sub = "Waiting for cards…";
+        else sub = "Deciding what to do next…";
+        if (mine && mine.out) sub = "You're out after a wrong accusation. You still show cards. " + sub;
+        html += '<div class="step-sub">' + sub + "</div>";
+        if (state.isHost && !cp.isBot && !cp.connected && view.step !== "refuting") btns.push('<button class="btn ghost" data-act="skip">⏭️ Skip ' + who + " (away)</button>");
+      }
+      // the current (or, while watching, the last) suggestion
+      const s = view.suggestion;
+      if (s && !(s.old && myTurn)) {
+        const by = view.players.find((p) => p.id === s.by);
+        const chain = [];
+        const idx = view.players.findIndex((p) => p.id === s.by);
+        for (let k = 1; k < view.players.length; k++) {
+          const p = view.players[(idx + k) % view.players.length];
+          if (s.passes.includes(p.id)) chain.push('<span class="mini pass">' + esc(p.name) + " ✗</span>");
+          else if (s.refuter === p.id && s.done) chain.push('<span class="mini show">' + esc(p.name) + " showed a card</span>");
+          else if (s.refuter === p.id) chain.push('<span class="mini wait">' + esc(p.name) + " ⏳ choosing…</span>");
+        }
+        if (s.done && !s.refuter && !s.ask) chain.push('<span class="mini wait">😮 Nobody could disprove it!</span>');
+        if (s.ask && !s.done && !s.refuter) chain.push('<span class="mini wait">⏳ waiting…</span>');
+        const askedP = s.ask ? view.players.find((p) => p.id === s.ask) : null;
+        const whoS = s.by === view.you.id ? "You" : esc(by ? by.name : "?");
+        const whoA = askedP ? (askedP.id === view.you.id ? "you" : esc(askedP.name)) : "";
+        html += '<div class="sugg"><b>💬 ' + (s.old ? "Last: " : "") + whoS + (askedP ? " asked " + whoA : " suggested") + "</b>" +
+          '<div class="what">' + sugCards(s).map(chipHtml).join("") + "</div>" +
+          (chain.length ? '<div class="chain">' + chain.join("") + "</div>" : "") +
+          (s.shown && s.by === view.you.id ? '<div class="what">👁️ You saw: ' + chipHtml(s.shown) + "</div>" : "") +
+          (s.shown && s.refuter === view.you.id ? '<div class="what">👁️ You showed: ' + chipHtml(s.shown) + "</div>" : "") +
+          "</div>";
+      }
+      if (btns.length) html += '<div class="actions">' + btns.join("") + "</div>";
+      b.innerHTML = html;
+      b.querySelectorAll("[data-act]").forEach((btn) => { btn.onclick = () => onAction(btn.dataset.act); });
+      if (view.rollNonce !== state.seenRoll && view.roll) {
+        state.seenRoll = view.rollNonce;
+        rollAnim(view);
+      }
+    }
+    function rollAnim(view) {
+      state.rolling = true; sfx("roll");
+      const final = view.dice && view.dice.length ? view.dice : [view.roll];
+      let t = 0;
+      const iv = setInterval(() => {
+        const dice = document.querySelectorAll("#banner .die");
+        if (++t > 7) {
+          clearInterval(iv); state.rolling = false;
+          document.querySelectorAll("#banner .die").forEach((d, i) => { d.textContent = DIE[final[i]] || ""; d.classList.remove("spin"); });
+          return;
+        }
+        dice.forEach((d) => { d.textContent = DIE[1 + rnd(6)]; d.classList.add("spin"); });
+      }, 70);
+    }
+
+    function onAction(k) {
+      if (k === "suggest") { openPicker("suggest"); return; }
+      if (k === "accuse") { openPicker("accuse"); return; }
+      send({ kind: k });
+    }
+
+    /** Distance maps from each room (walking out of its doors), for "walk toward this room". */
+    const ROOM_DIST = {};
+    function walkTarget(reach, roomId) {
+      const d = ROOM_DIST[roomId] || (ROOM_DIST[roomId] = bfs(roomId));
+      let best = null, bestD = Infinity;
+      reach.cells.forEach((cell) => { const x = d[cell] == null ? 999 : d[cell]; if (x < bestD) { bestD = x; best = cell; } });
+      return best;
+    }
+
+    function renderBoard(view) {
+      const board = $("board");
+      const myTurn = view.turn === view.you.id;
+      const reach = myTurn && view.step === "rolled" && view.reach ? view.reach : null;
+      const reachCells = new Set(reach ? reach.cells : []);
+      const reachRooms = new Set(reach ? reach.rooms : []);
+      const mine = me(view);
+      const myRoom = mine ? view.tokens[mine.suspect].room : null;
+      const tokenAt = {};
+      const roomToks = {};
+      Object.entries(view.tokens).forEach(([sid, p]) => {
+        if (p.room) (roomToks[p.room] = roomToks[p.room] || []).push(sid);
+        else tokenAt[p.r + "," + p.c] = sid;
+      });
+      const roomWeps = {};
+      Object.entries(view.weaponAt).forEach(([w, r]) => { (roomWeps[r] = roomWeps[r] || []).push(w); });
+      const know = view.know;
+      const startCells = new Set(Object.values(STARTS).map(([r, c]) => r + "," + c));
+      const move = (to) => send({ kind: "move", to });
+      const frag = document.createDocumentFragment();
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (blocked(r, c)) continue;
+          const k = r + "," + c;
+          const d = document.createElement("div");
+          d.className = "cell" + ((r + c) % 2 ? " alt" : "") + (DOOR_DIR[k] ? " door" : "") + (startCells.has(k) ? " start" : "") + (reachCells.has(k) ? " reach" : "");
+          d.style.gridRow = r + 1; d.style.gridColumn = c + 1;
+          d.dataset.cell = k;
+          if (DOOR_DIR[k]) d.dataset.arrow = DOOR_DIR[k];
+          if (tokenAt[k]) {
+            const sid = tokenAt[k], pl = playerBySuspect(view, sid);
+            d.innerHTML = tokHtml(sid, SUS[sid].name + (pl ? " — " + pl.name : ""));
+          }
+          if (reachCells.has(k)) {
+            d.setAttribute("role", "button"); d.tabIndex = 0;
+            d.setAttribute("aria-label", "Move to this hallway square");
+            d.onclick = () => move(k);
+            d.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); move(k); } };
+          }
+          frag.appendChild(d);
+        }
+      }
+      ROOMS.forEach((rm) => {
+        const canEnter = reachRooms.has(rm.id);
+        const walkTo = reach && !canEnter && myRoom !== rm.id ? walkTarget(reach, rm.id) : null;
+        const el = document.createElement(canEnter || walkTo ? "button" : "div");
+        const st = know && know.cards[rm.id] ? know.cards[rm.id].s : "?";
+        const mark = state.marks[rm.id] || "";
+        const crossed = (view.helper !== false || st === "mine" || st === "seen") && st !== "?" && st !== "env" || (st === "?" && mark === "✗");
+        const star = st === "env" || (st === "?" && mark === "✓");
+        el.className = "roomb" + (canEnter ? " reach" : walkTo ? " walk" : "") + (myRoom === rm.id ? " here" : "") + (crossed ? " crossed" : "");
+        el.style.gridRow = (rm.r0 + 1) + " / span " + rm.h;
+        el.style.gridColumn = (rm.c0 + 1) + " / span " + rm.w;
+        el.style.backgroundImage = "url(" + CARD[rm.id].img + ")";
+        el.innerHTML = '<span class="rtop"><span class="rtoks">' + (roomToks[rm.id] || []).map((sid) => tokHtml(sid)).join("") + "</span>" +
+          '<span class="rweps">' + (roomWeps[rm.id] || []).map((w) => '<img class="wtok" src="' + CARD[w].img + '" title="' + esc(CARD[w].name) + '" alt="' + esc(CARD[w].name) + '" draggable="false">').join("") + "</span></span>" +
+          '<span class="rname">' + rm.name + (PASSAGE[rm.id] ? "<small>" + PASS_ARROW[rm.id] + " to " + ROOM[PASSAGE[rm.id]].name + "</small>" : "") + "</span>" +
+          (canEnter ? '<span class="rtag">Enter</span>' : walkTo ? '<span class="wtag" title="Walk toward this room">👣</span>' : "") +
+          (crossed ? '<span class="xmark">✗</span>' : star ? '<span class="xmark star">★</span>' : "") +
+          NOTCH[rm.id].map((n) => "<span " + n + "></span>").join("");
+        el.setAttribute("aria-label", rm.name + (canEnter ? " — tap to enter" : walkTo ? " — tap to walk toward it" : "") + (crossed ? " (ruled out)" : ""));
+        if (canEnter) { el.type = "button"; el.onclick = () => move(rm.id); }
+        else if (walkTo) {
+          el.type = "button";
+          el.onclick = () => move(walkTo);
+          el.onmouseenter = () => { const g = board.querySelector('[data-cell="' + walkTo + '"]'); if (g) g.classList.add("goal"); };
+          el.onmouseleave = () => { const g = board.querySelector('[data-cell="' + walkTo + '"]'); if (g) g.classList.remove("goal"); };
+        }
+        frag.appendChild(el);
+      });
+      board.replaceChildren(frag);
+    }
+
+    function statusText(view, id) {
+      const k = view.know && view.know.cards[id];
+      if (!k) return { cls: "", text: "" };
+      const who = (pid) => { const p = view.players.find((x) => x.id === pid); return p ? p.name : "?"; };
+      if (k.s === "mine") return { cls: "no", text: "Your card" };
+      if (k.s === "seen") return { cls: "no", text: k.owner === view.you.id ? "Your card" : "Seen · " + who(k.owner) };
+      if (k.s === "ded") return { cls: "no", text: who(k.owner) + " has it" };
+      if (k.s === "env") return { cls: "env", text: "In envelope!" };
+      return { cls: "", text: "" };
+    }
+    function renderNotes(view) {
+      const pane = $("tab-notes");
+      const k = view.know;
+      if (!k) { pane.innerHTML = ""; return; }
+      const cats = [["suspect", "Who?", "Who", SUSPECTS.map((s) => s.id)], ["weapon", "What?", "With what", view.weapons], ["room", "Where?", "Where", ROOMS.map((r) => r.id)]];
+      const solved = k.cand.suspect.length === 1 && k.cand.weapon.length === 1 && k.cand.room.length === 1;
+      let html = '<div class="case-strip" aria-label="The sealed envelope">' + cats.map(([cat, q]) => {
+        const left = k.cand[cat];
+        const sol = view.solution ? view.solution[cat] : left.length === 1 ? left[0] : null;
+        return sol
+          ? '<div class="case-slot solved">' + thumb(sol) + "<small>" + esc(CARD[sol].name) + "</small></div>"
+          : '<div class="case-slot">' + q + "<b>" + left.length + "</b><small>possible</small></div>";
+      }).join("") + "</div>";
+      if (view.solution) html += '<div class="solved">👁️ You peeked in the envelope after your wrong accusation. Keep it secret!</div>';
+      else if (solved) html += '<div class="solved">⭐ <b>Solved!</b> ' + esc(SUS[k.cand.suspect[0]].name) + " with the " + esc(CARD[k.cand.weapon[0]].name) + " in the " + esc(ROOM[k.cand.room[0]].name) + ". Accuse on your turn!</div>";
+      html += '<p class="note-tip">' + (view.helper !== false
+        ? "Faded cards can't be the answer — the notebook fills itself in. Use the buttons on each card: ✓ this is it, ✗ not this, ? maybe."
+        : "Your cards and cards shown to you fade out automatically. Use the buttons on each card: ✓ this is it, ✗ not this, ? maybe.") + "</p>";
+      cats.forEach(([cat, , title, ids]) => {
+        html += '<div class="note-head"><b>' + title + "</b><span>" + k.cand[cat].length + " of " + ids.length + " possible</span></div><div class=\"note-grid\">";
+        ids.forEach((id) => {
+          const st = statusText(view, id);
+          const mark = state.marks[id] || "";
+          let cls = st.cls;
+          if (!cls && mark === "✗") cls = "no";
+          if (!cls && mark === "?") cls = "maybe";
+          if (!cls && mark === "✓") cls = "env";
+          // the notebook's own conclusion wins and locks the marks; otherwise your mark is shown
+          const locked = !!st.cls;
+          const active = st.cls === "no" ? "✗" : st.cls === "env" ? "✓" : mark;
+          const MK = [["✓", "This is it"], ["✗", "Not this"], ["?", "Maybe"]];
+          html += '<div class="ntile ' + cls + '">' +
+            thumb(id) + '<span class="nn">' + esc(CARD[id].name) + '</span><span class="ns">' + esc(st.text || (mark === "?" ? "Maybe" : mark === "✓" ? "My guess" : mark === "✗" ? "Ruled out" : "")) + "</span>" +
+            '<span class="mks">' + MK.map(([m, label]) => '<button type="button" data-note="' + id + '" data-m="' + m + '" class="' + (active === m ? "on" : "") + '"' +
+              (locked ? " disabled" : "") + ' aria-pressed="' + (active === m) + '" aria-label="' + esc(CARD[id].name + ": " + label) + '" title="' + label + '">' + m + "</button>").join("") + "</span></div>";
+        });
+        html += "</div>";
+      });
+      const top = pane.scrollTop;
+      pane.innerHTML = html;
+      pane.scrollTop = top;
+      pane.querySelectorAll("[data-note]").forEach((btn) => {
+        btn.onclick = () => {
+          // tap a mark to set it; tap the active one again to clear it
+          const id = btn.dataset.note, m = btn.dataset.m;
+          if (state.marks[id] === m) delete state.marks[id]; else state.marks[id] = m;
+          try { localStorage.setItem("lastevidence-marks-" + view.gameId, JSON.stringify(state.marks)); } catch (e) {}
+          renderNotes(state.view);
+          renderBoard(state.view);
+        };
+      });
+    }
+    /** Cards tab: three sections (suspects, weapons, rooms) with every card in this game; yours come first and are highlighted. */
+    function renderHand(view) {
+      const mine = new Set(view.hand);
+      const sections = [
+        ["suspect", "🕵️ Suspects", SUSPECTS.map((x) => x.id)],
+        ["weapon", "🔪 Weapons", view.weapons],
+        ["room", "🚪 Rooms", ROOMS.map((r) => r.id)],
+      ];
+      let html = '<p class="note-tip">Cards marked <b>Your card</b> are in your hand, so they are <b>not</b> in the envelope. If someone suggests one of them, you may have to show it.</p>';
+      sections.forEach(([cat, title, ids]) => {
+        const held = ids.filter((id) => mine.has(id));
+        const sorted = held.concat(ids.filter((id) => !mine.has(id)));
+        html += '<div class="hand-head ' + cat + '"><b>' + title + "</b><span>" + (held.length ? "You hold " + held.length : "None in your hand") + " · " + ids.length + " in game</span></div>" +
+          '<div class="hand">' + sorted.map((id) => {
+            const c = CARD[id];
+            const yours = mine.has(id);
+            return '<div class="ecard ' + cat + (yours ? " yours" : "") + '"' + (c.color ? ' style="--c:' + c.color + '"' : "") + ">" +
+              (yours ? '<span class="yours-tag">Your card</span>' : "") +
+              '<img class="art" src="' + c.img + '" alt="" draggable="false"><span class="nm">' + esc(c.name) + "</span></div>";
+          }).join("") + "</div>";
+      });
+      $("tab-hand").innerHTML = html;
+    }
+    let logMode = localStorage.getItem("lastevidence-logmode") === "pic" ? "pic" : "text";
+    function renderLog(view) {
+      const el = $("log");
+      document.querySelectorAll("[data-logmode]").forEach((b) => b.classList.toggle("on", b.dataset.logmode === logMode));
+      el.classList.toggle("pic", logMode === "pic");
+      const lines = view.log.slice().reverse();
+      if (logMode === "text") {
+        el.innerHTML = lines.map((l) => '<div class="' + esc(l.cls || "") + '">' + esc(l.text) + "</div>").join("");
+        return;
+      }
+      const pl = (pid) => view.players.find((x) => x.id === pid);
+      const who = (pid) => {
+        const p = pl(pid);
+        if (!p) return "";
+        return '<span class="lg-p">' + tokHtml(p.suspect) + "<b>" + (p.id === view.you.id ? "You" : esc(p.name)) + "</b></span>";
+      };
+      const card = (id) => {
+        const c = CARD[id];
+        return '<span class="lg-card ' + c.cat + '"' + (c.color ? ' style="--c:' + c.color + '"' : "") + '><img src="' + c.img + '" alt="" draggable="false"><small>' + esc(c.name) + "</small></span>";
+      };
+      el.innerHTML = lines.map((l) => {
+        const m = l.meta;
+        if (!m) return '<div class="lg-row ' + esc(l.cls || "") + '"><div class="lg-head"><span class="lg-act">' + esc(l.text) + "</span></div></div>";
+        const head = (m.p ? who(m.p) : "") + (m.act ? '<span class="lg-act">' + esc(m.act) + "</span>" : "") + (m.to ? who(m.to) : "");
+        const cards = m.cards && m.cards.length ? '<div class="lg-cards">' + m.cards.map(card).join("") + "</div>" : "";
+        return '<div class="lg-row ' + esc(l.cls || "") + '" title="' + esc(l.text) + '"><div class="lg-head">' + head + "</div>" + cards + "</div>";
+      }).join("");
+    }
+    document.querySelectorAll("[data-logmode]").forEach((b) => {
+      b.onclick = () => {
+        logMode = b.dataset.logmode;
+        try { localStorage.setItem("lastevidence-logmode", logMode); } catch (e) {}
+        if (state.view && state.view.log) renderLog(state.view);
+      };
+    });
+
+    /* ---------- modals ---------- */
+    function closeAllOverlays() {
+      clearTimeout(noticeTimer); if ($("notice")) $("notice").classList.remove("show"); document.querySelectorAll(".ov.show").forEach((o) => { if (o.id !== "help-pick") o.classList.remove("show"); }); state.pick = null; }
+    /** Popup for everyone when a suggestion is answered (who asked whom, and what happened — never which card). */
+    let noticeTimer = 0;
+    function showNotice(view, s) {
+      const name = (pid) => { const p = view.players.find((x) => x.id === pid); return p ? (p.id === view.you.id ? "You" : esc(p.name)) : "?"; };
+      const sid = (pid) => { const p = view.players.find((x) => x.id === pid); return p ? p.suspect : null; };
+      const chips = '<div class="what">' + sugCards(s).map(chipHtml).join("") + "</div>";
+      const asker = name(s.by);
+      let title, sub, none = false;
+      if (s.refuter) {
+        const r = name(s.refuter);
+        title = tokHtml(sid(s.refuter)) + (s.refuter === view.you.id ? "🤫 You showed " + asker + " a card" : "🤫 " + r + " showed " + (s.by === view.you.id ? "you" : asker) + " a card");
+        sub = s.refuter === view.you.id && s.shown ? "You showed " + esc(CARD[s.shown].name) + ". Only " + asker + " saw it."
+          : "Only " + (s.by === view.you.id ? "you" : asker) + " saw which card.";
+        if (s.ask) sub = asker + " asked " + (s.refuter === view.you.id ? "you" : r) + ". " + sub;
+      } else if (s.ask) {
+        none = true;
+        const a = name(s.ask);
+        title = tokHtml(sid(s.ask)) + "🙅 " + a + (s.ask === view.you.id ? " have" : " has") + (sugCards(s).length === 2 ? " neither card" : " none of these");
+        sub = asker + " asked " + (s.ask === view.you.id ? "you" : a) + ". Everyone now knows " + (s.ask === view.you.id ? "you hold" : a + " holds") + " " + (sugCards(s).length === 2 ? "neither card." : "none of the three cards.");
+      } else {
+        none = true;
+        title = "😮 Nobody could disprove it!";
+        sub = asker + " suggested these and no one had any of them.";
+      }
+      const el = $("notice");
+      el.className = "notice" + (none ? " none" : "");
+      el.innerHTML = '<div class="nt-title">' + title + "</div>" + chips + '<div class="nt-sub">' + sub + "</div>";
+      requestAnimationFrame(() => el.classList.add("show"));
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => el.classList.remove("show"), 4200);
+      el.onclick = () => { clearTimeout(noticeTimer); el.classList.remove("show"); };
+    }
+    function handleModals(view) {
+      const sn = view.suggestion;
+      if (sn && sn.done && !sn.old && state.noticeSeq !== sn.seq) {
+        state.noticeSeq = sn.seq;
+        // the asker who was shown a card gets the full reveal sheet instead
+        if (!(sn.by === view.you.id && sn.refuter)) showNotice(view, sn);
+      }
+      // refuter must show a card
+      const s = view.suggestion;
+      if (s && s.matches && s.matches.length && !s.done) {
+        const by = view.players.find((p) => p.id === s.by);
+        $("show-title").textContent = "Show " + (by ? by.name : "them") + " one card";
+        $("show-sub").innerHTML = esc(by ? by.name : "?") + (s.ask ? " asked you about " : " suggested ") + sugCards(s).map((c) => "<b>" + esc(cardLabel(c)) + "</b>").join(s.ask ? " or " : ", ") + ". You hold " + (s.matches.length > 1 ? "these cards. Pick one to show:" : "this card, so you must show it:");
+        $("show-cards").innerHTML = s.matches.map((c) => '<button type="button" data-card="' + c + '"><img class="art" src="' + CARD[c].img + '" alt="">' + esc(CARD[c].name) + "</button>").join("");
+        $("show-cards").querySelectorAll("button").forEach((b) => { b.onclick = () => { $("ov-show").classList.remove("show"); send({ kind: "show", card: b.dataset.card }); }; });
+        if (!$("ov-show").classList.contains("show")) { $("ov-show").classList.add("show"); sfx("turn"); }
+      } else {
+        $("ov-show").classList.remove("show");
+      }
+      // a card shown to me
+      if (view.reveal && view.reveal.nonce !== state.seenReveal) {
+        state.seenReveal = view.reveal.nonce;
+        const from = view.players.find((p) => p.id === view.reveal.from);
+        $("reveal-title").textContent = (from ? from.name : "Someone") + " showed you:";
+        $("reveal-sub").textContent = "So this card is NOT in the envelope.";
+        $("reveal-card").innerHTML = cardHtml(view.reveal.card);
+        $("ov-reveal").classList.add("show");
+        sfx("reveal");
+      }
+      // wrong accusation peek
+      if (view.solution && state.peekShown !== view.gameId) {
+        state.peekShown = view.gameId;
+        $("reveal-title").textContent = "❌ Wrong accusation — you're out";
+        $("reveal-sub").textContent = "Here is what was really in the envelope. Keep it secret! You still show cards when asked.";
+        $("reveal-card").innerHTML = '<div class="solution" style="width:100%">' + [view.solution.suspect, view.solution.weapon, view.solution.room].map(cardHtml).join("") + "</div>";
+        $("ov-reveal").classList.add("show");
+        sfx("lose");
+      }
+      // picker closes if no longer valid
+      if (state.pick && !(view.turn === view.you.id && view.step !== "refuting")) { $("ov-pick").classList.remove("show"); state.pick = null; }
+    }
+
+    const PICK_LETTER = { suspect: "s", weapon: "w", room: "r" };
+    function openPicker(mode) {
+      const v = state.view;
+      const mine = me(v);
+      const room = v.tokens[mine.suspect].room;
+      const know = v.know;
+      // "two": pick-one rule — tap any 2 cards (your room, a suspect, a weapon) to ask about
+      const two = mode === "suggest" && v.askMode === "one";
+      state.pick = { mode, two, order: [], suspect: null, weapon: null, room: mode === "suggest" ? room : null };
+      $("pick-title").textContent = mode === "suggest" ? "💬 Make a suggestion" : "⚖️ Final accusation";
+      $("pick-sub").textContent = mode === "suggest"
+        ? (two ? "Tap any 2 cards to ask about: your room, a suspect or a weapon. Then pick whom to ask (at the bottom). If they hold one, they show it only to you." : "Pick who and what. Going round the table, the first player who can disprove it shows you one card.")
+        : "Pick the three cards you think are in the envelope. You can accuse any room.";
+      $("pick-ok").textContent = mode === "suggest" ? "Ask" : "Accuse!";
+      if (mode === "suggest" && !two) $("pick-ok").textContent = "Suggest";
+      $("pick-ok").className = "btn" + (mode === "accuse" ? " red" : " teal");
+      $("pick-warn").style.display = mode === "accuse" ? "" : "none";
+      $("pick-room-wrap").style.display = mode === "accuse" ? "" : "none";
+      $("pick-ask-wrap").style.display = two ? "" : "none";
+      if (two) {
+        // ask one player: default to the next player clockwise
+        const i = v.players.findIndex((p) => p.id === v.you.id);
+        const others = [];
+        for (let k = 1; k < v.players.length; k++) others.push(v.players[(i + k) % v.players.length]);
+        state.pick.ask = others.length ? others[0].id : null;
+        $("pick-ask").innerHTML = others.map((p) => '<button type="button" data-pick="ask" data-id="' + esc(p.id) + '">' + tokHtml(p.suspect) +
+          "<span>" + esc(p.name) + "<small>" + p.handCount + " cards" + (p.isBot ? " · bot" : "") + (p.out ? " · out" : "") + "</small></span></button>").join("");
+      } else {
+        $("pick-ask").innerHTML = "";
+      }
+      const btn = (id, cat) => {
+        const k = know && know.cards[id];
+        const cls = k ? (k.s === "env" ? "yes" : k.s !== "?" ? "no" : "") : "";
+        return '<button type="button" class="' + cls + '" data-pick="' + cat + '" data-id="' + id + '"><img class="art" src="' + CARD[id].img + '" alt="">' + esc(CARD[id].name) + "</button>";
+      };
+      if (two && room) {
+        $("pick-room-fixed").innerHTML = '<div class="pick-label">Where? <span class="pick-note">the room you\'re in</span></div><div class="pick">' + btn(room, "room") + "</div>";
+      } else {
+        $("pick-room-fixed").innerHTML = mode === "suggest" && room ? '<div class="fixed-room" style="margin-top:12px">' + thumb(room, "md") + "<span>In the " + ROOM[room].name + " (the room you're in)</span></div>" : "";
+      }
+      $("pick-suspect").innerHTML = SUSPECTS.map((s) => btn(s.id, "suspect")).join("");
+      $("pick-weapon").innerHTML = v.weapons.map((w) => btn(w, "weapon")).join("");
+      $("pick-room").innerHTML = ROOMS.map((r) => btn(r.id, "room")).join("");
+      if (two) {
+        // start with your room selected if it could still be the answer, so one more tap is enough
+        if (!know || (know.cand.room.includes(room) && know.cand.room.length > 1)) state.pick.order.push("room");
+      } else if (know) {
+        // preselect the only remaining candidates
+        ["suspect", "weapon", "room"].forEach((c) => {
+          if (know.cand[c].length === 1 && (mode === "accuse" || c !== "room")) state.pick[c] = know.cand[c][0];
+        });
+      }
+      document.querySelectorAll("#ov-pick [data-pick]").forEach((b) => {
+        b.onclick = () => { pickTap(b.dataset.pick, b.dataset.id); updatePicker(); };
+      });
+      updatePicker();
+      $("ov-pick").classList.add("show");
+    }
+    /** Two-card mode: tapping toggles a card; at most one per kind and two in total (the oldest pick drops out). */
+    function pickTap(cat, id) {
+      const p = state.pick;
+      if (!p) return;
+      if (cat === "ask" || !p.two) { p[cat] = id; return; }
+      const wasOn = p.order.includes(cat) && (cat === "room" || p[cat] === id);
+      p.order = p.order.filter((c) => c !== cat);
+      if (wasOn) { if (cat !== "room") p[cat] = null; return; }
+      if (cat !== "room") p[cat] = id;
+      p.order.push(cat);
+      if (p.order.length > 2) { const drop = p.order.shift(); if (drop !== "room") p[drop] = null; }
+    }
+    function pickAbout(p) { return p.two ? p.order.map((c) => PICK_LETTER[c]).sort().join("") : "srw"; }
+    function updatePicker() {
+      const p = state.pick;
+      if (!p) return;
+      document.querySelectorAll("#ov-pick [data-pick]").forEach((b) => {
+        const cat = b.dataset.pick;
+        const on = p.two && cat === "room" ? p.order.includes("room") : p[cat] === b.dataset.id;
+        b.classList.toggle("sel", on);
+      });
+      const s = p.suspect ? SUS[p.suspect].name : "<i>who?</i>";
+      const w = p.weapon ? CARD[p.weapon].name : "<i>what?</i>";
+      const r = p.room ? ROOM[p.room].name : "<i>where?</i>";
+      const askP = p.ask && state.view ? state.view.players.find((x) => x.id === p.ask) : null;
+      if (p.two) {
+        const parts = [];
+        if (p.order.includes("suspect")) parts.push("<b>" + s + "</b>");
+        if (p.order.includes("weapon")) parts.push("the <b>" + w + "</b>");
+        if (p.order.includes("room")) parts.push("the <b>" + r + "</b>");
+        $("pick-sentence").innerHTML = p.order.length < 2
+          ? "Tap <b>" + (2 - p.order.length) + " more card" + (p.order.length ? "" : "s") + "</b> to ask about" + (parts.length ? " (picked: " + parts.join("") + ")" : "") + "."
+          : "Asking <b>" + (askP ? esc(askP.name) : "?") + "</b>: “Do you have " + parts.join(" or ") + "?”";
+      } else {
+        $("pick-sentence").innerHTML = (askP ? "Asking <b>" + esc(askP.name) + "</b>: " : "") + (p.mode === "suggest" ? "“I think it was " : "“I accuse ") + "<b>" + s + "</b> with the <b>" + w + "</b> in the <b>" + r + "</b>.”";
+      }
+      $("pick-ok").disabled = !pickReady(p);
+    }
+    function pickReady(p) {
+      if (p.two) return p.order.length === 2 && !!p.ask;
+      return !!(p.suspect && p.weapon && p.room);
+    }
+    $("pick-cancel").onclick = () => { $("ov-pick").classList.remove("show"); state.pick = null; };
+    $("pick-ok").onclick = () => {
+      const p = state.pick;
+      if (!p || !pickReady(p)) return;
+      $("ov-pick").classList.remove("show");
+      state.pick = null;
+      if (p.mode === "suggest") send({ kind: "suggest", suspect: p.suspect, weapon: p.weapon, about: p.two ? pickAbout(p) : undefined, ask: p.ask || undefined });
+      else send({ kind: "accuse", suspect: p.suspect, weapon: p.weapon, room: p.room });
+    };
+    $("reveal-ok").onclick = () => { $("ov-reveal").classList.remove("show"); };
+
+    document.querySelectorAll(".tabs button").forEach((b) => { b.onclick = () => setView(b.dataset.tab); });
+    document.querySelectorAll(".bnav button").forEach((b) => { b.onclick = () => setView(b.dataset.view); });
+
+    /* ================= BOOT ================= */
+    MiniGames.init({
+      nameKey: "lastevidence-name",
+      hubHref: "index.html",
+      maxPlayers: MAX_PLAYERS,
+      setBusy(v) { state.connecting = v; },
+      isBusy() { return state.connecting; },
+    });
+    MiniGames.bindHome({
+      onCreate: createRoom,
+      onJoin: joinRoom,
+      onSolo: startSolo,
+      onLeave: leaveRoom,
+      onHome: goHome,
+      onAgain: playAgain,
+      onStart: startHostGame,
+      inviteUrl: inviteUrl,
+    });
+    $("bot-count").onchange = () => { if (state.isHost && !state.game) sendLobby(); };
+    $("btn-reconnect-leave").onclick = () => { state.leaving = true; setReconnectUi(false); goHome(); };
+    const openHelp = () => $("help-pick").classList.add("show");
+    $("btn-help").onclick = openHelp;
+    $("btn-howto").onclick = openHelp;
+    $("btn-help-close").onclick = () => $("help-pick").classList.remove("show");
+    document.querySelectorAll(".ov").forEach((ov) => {
+      ov.addEventListener("click", (e) => {
+        if (e.target !== ov) return;
+        if (ov.id === "help-pick" || ov.id === "ov-reveal") ov.classList.remove("show");
+        if (ov.id === "ov-pick") { ov.classList.remove("show"); state.pick = null; }
+      });
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      ["help-pick", "ov-reveal", "ov-pick"].forEach((id) => $(id).classList.remove("show"));
+      state.pick = null;
+    });
+    $("btn-mute").textContent = muted ? "🔇" : "🔊";
+    $("btn-mute").onclick = () => {
+      muted = !muted;
+      localStorage.setItem("lastevidence-muted", muted ? "1" : "0");
+      $("btn-mute").textContent = muted ? "🔇" : "🔊";
+    };
+    function applyTheme(t) {
+      const light = t === "light";
+      document.body.classList.toggle("light", light);
+      $("btn-theme").textContent = light ? "🌙" : "☀️";
+      const m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute("content", light ? "#efe6d2" : "#12141c");
+      try { localStorage.setItem("lastevidence-theme", light ? "light" : "dark"); } catch (e) {}
+    }
+    $("btn-theme").onclick = () => applyTheme(document.body.classList.contains("light") ? "dark" : "light");
+    applyTheme(localStorage.getItem("lastevidence-theme") || "dark");
+    fillBotOptions();
+    $("home-cast").innerHTML = SUSPECTS.map((s) => '<img src="' + CARD[s.id].img + '" style="--c:' + s.color + '" title="' + esc(s.name) + '" alt="' + esc(s.name) + '">').join("");
+
+    try {
+      const roomParam = (new URLSearchParams(location.search).get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
+      if (roomParam.length === 4) {
+        const named = $("name").value || localStorage.getItem("lastevidence-name");
+        if (named && String(named).trim()) setTimeout(() => joinRoom(roomParam), 250);
+      }
+    } catch (e) {}
+
+    // exposed for automated checks
+    window.__LE = { createGame, act, knowledge, botStep, computeReach, bfs, playerView, hostBroadcast, state, cur };
+  </script>
+</body>
+</html>

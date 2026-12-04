@@ -27,6 +27,7 @@
     cfg = Object.assign({}, cfg, options || {});
     ensureChrome();
     ensureInviteLeaveBtn();
+    ensureModeChooser();
     const saved = localStorage.getItem(cfg.nameKey);
     if (saved && $("name")) $("name").value = saved;
     const roomParam = (new URLSearchParams(location.search).get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
@@ -40,6 +41,64 @@
 
   function ready() {
     document.documentElement.classList.remove("booting");
+  }
+
+  /**
+   * Home step 1: "Solo play" or "Multiplayer". Step 2 shows only the controls
+   * for that mode. Games opt in by tagging home panel elements with
+   * data-mode="solo" or data-mode="multi"; untagged elements (name, errors,
+   * how-to) show in both modes.
+   */
+  let homeMode = "choose";
+  let modeFromInvite = false;
+
+  function ensureModeChooser() {
+    const home = $("screen-home");
+    const panel = home && home.querySelector(".panel");
+    if (!panel || $("home-mode") || !panel.querySelector("[data-mode]")) return;
+    const m = cfg.modes || {};
+    const box = document.createElement("div");
+    box.id = "home-mode";
+    box.className = "home-mode";
+    box.innerHTML =
+      '<p class="home-mode-title">How do you want to play?</p>' +
+      '<button type="button" class="btn mode-pick" id="btn-mode-solo"><span class="mode-ico" aria-hidden="true">🤖</span>' +
+      '<span class="mode-txt"><b></b><small></small></span></button>' +
+      '<button type="button" class="btn teal mode-pick" id="btn-mode-multi"><span class="mode-ico" aria-hidden="true">👥</span>' +
+      '<span class="mode-txt"><b></b><small></small></span></button>';
+    box.querySelector("#btn-mode-solo b").textContent = m.soloTitle || "Solo play";
+    box.querySelector("#btn-mode-solo small").textContent = m.soloSub || "Practice against bots";
+    box.querySelector("#btn-mode-multi b").textContent = m.multiTitle || "Multiplayer";
+    box.querySelector("#btn-mode-multi small").textContent = m.multiSub || "Create or join a room with friends";
+    const back = document.createElement("button");
+    back.type = "button";
+    back.id = "btn-mode-back";
+    back.className = "mode-back";
+    back.textContent = "← Back";
+    panel.insertBefore(back, panel.firstChild);
+    panel.insertBefore(box, panel.firstChild);
+    if ($("net-warn") && !$("net-warn").hasAttribute("data-mode")) $("net-warn").setAttribute("data-mode", "multi");
+    $("btn-mode-solo").onclick = () => setHomeMode("solo");
+    $("btn-mode-multi").onclick = () => setHomeMode("multi");
+    back.onclick = () => setHomeMode("choose");
+    setHomeMode("choose");
+  }
+
+  function setHomeMode(mode) {
+    if (!$("home-mode")) return;
+    homeMode = mode === "solo" || mode === "multi" ? mode : "choose";
+    modeFromInvite = false;
+    document.body.setAttribute("data-home-mode", homeMode);
+    showError("home-error", "");
+    const label = $("btn-mode-back");
+    if (label) label.textContent = homeMode === "solo" ? "← Back · Solo play" : "← Back · Multiplayer";
+    if (homeMode !== "choose" && $("name") && !$("name").value.trim() && $("screen-home").classList.contains("active")) {
+      try { $("name").focus({ preventScroll: true }); } catch (e) {}
+    }
+  }
+
+  function getHomeMode() {
+    return homeMode;
   }
 
   /** Required home controls when ?room=ABCD (link / QR join). */
@@ -83,6 +142,13 @@
     const codeU = invite ? String(code).toUpperCase() : "";
 
     document.body.classList.toggle("invite-join", invite);
+    // Invite link / QR goes straight to the multiplayer step
+    if (invite) {
+      setHomeMode("multi");
+      modeFromInvite = true;
+    } else if (modeFromInvite) {
+      setHomeMode("choose");
+    }
 
     ["btn-create", "btn-solo", "solo-home-row", "home-pack"].forEach((id) => {
       if ($(id)) $(id).style.display = invite ? "none" : "";
@@ -124,6 +190,7 @@
     stripRoomFromUrl();
     if ($("join-code")) $("join-code").value = "";
     setInviteHome("");
+    setHomeMode("choose");
     setJoinStatus("", "");
     showError("home-error", "");
   }
@@ -452,6 +519,8 @@
     stripRoomFromUrl,
     setInviteHome,
     clearInviteHome,
+    setHomeMode,
+    getHomeMode,
     renderPlayerList,
     bindHome,
     setZoom,

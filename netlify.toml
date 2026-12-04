@@ -59,6 +59,21 @@
   status = 200
 
 [[redirects]]
+  from = "/lastevidence"
+  to = "/LastEvidence.html"
+  status = 200
+
+[[redirects]]
+  from = "/lastevidence.html"
+  to = "/LastEvidence.html"
+  status = 200
+
+[[redirects]]
+  from = "/clue"
+  to = "/LastEvidence.html"
+  status = 200
+
+[[redirects]]
   from = "/docs"
   to = "/docs/README.md"
   status = 200

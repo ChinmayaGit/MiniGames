@@ -57,8 +57,19 @@ index.html (hub)
 | `MG.renderPlayerList` | Lobby roster |
 | `MG.wifiHint` / `stripRoomFromUrl` | NAT copy + invite cleanup |
 | `MG.setInviteHome(code)` / `MG.clearInviteHome()` | Hide Create/Solo on link·QR join; restore home |
+| `MG.setHomeMode("choose" \| "solo" \| "multi")` | Home step 1 = Solo play / Multiplayer chooser; step 2 shows only that mode's controls |
 
 ---
+
+## Home flow: Solo play / Multiplayer
+
+Every game's home screen opens on a two-button chooser (**Solo play** · **Multiplayer**) that `MG.init` injects into `#screen-home .panel`. Picking one shows step 2 with a **← Back** link.
+
+- Tag home controls with `data-mode="solo"` (bot count, level, Practice solo) or `data-mode="multi"` (Create, join code, Join, join status, Wi‑Fi tip, room hint).
+- Untagged controls (name, edition / deck theme, how-to, errors) show in both modes.
+- Invite links / QR (`?room=ABCD`) skip the chooser and open Multiplayer directly; *Leave this invite* returns to the chooser.
+- Optional labels: `MG.init({ modes: { soloTitle, soloSub, multiTitle, multiSub } })`.
+- A game with no `data-mode` tags keeps its old single-page home.
 
 ## Design patterns
 

@@ -525,3 +525,48 @@ body[data-phase="end"] .zoom-bar { display: flex; }
   .lobby-grid { grid-template-columns: 1fr; }
   .qr img { width: 140px; height: 140px; }
 }
+
+/* ---------- Home step 1: Solo / Multiplayer chooser ---------- */
+.home-mode { display: none; }
+.mode-back { display: none; }
+body[data-home-mode="choose"] #screen-home .panel > :not(#home-mode) { display: none !important; }
+body[data-home-mode="choose"] #screen-home .home-mode { display: block; }
+body[data-home-mode="solo"] #screen-home [data-mode="multi"],
+body[data-home-mode="multi"] #screen-home [data-mode="solo"] { display: none !important; }
+body[data-home-mode="solo"] #screen-home .mode-back,
+body[data-home-mode="multi"] #screen-home .mode-back { display: inline-block; }
+body.invite-join #screen-home .mode-back { display: none !important; }
+.home-mode-title {
+  margin: 0 0 12px;
+  font-weight: 800;
+  font-size: 17px;
+  text-align: center;
+}
+.home-mode .mode-pick {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 74px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  text-align: left;
+}
+.home-mode .mode-pick:first-of-type { margin-top: 0; }
+.mode-ico { font-size: 30px; line-height: 1; flex: none; }
+.mode-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mode-txt b { font-size: 18px; }
+.mode-txt small { font-size: 13px; font-weight: 500; opacity: 0.85; text-transform: none; letter-spacing: 0; }
+.mode-back {
+  margin: 0 0 10px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  opacity: 0.75;
+  cursor: pointer;
+}
+.mode-back:hover { opacity: 1; text-decoration: underline; }

@@ -1237,18 +1237,18 @@
     <div class="panel">
       <label for="name">Your name</label>
       <input id="name" maxlength="16" placeholder="Enter your name" autocomplete="nickname" required />
-      <button class="btn" id="btn-create">Create room</button>
-      <label for="join-code" id="join-code-label">Join a room</label>
-      <input id="join-code" class="room" maxlength="4" placeholder="ABCD" autocomplete="off" />
-      <button class="btn teal" id="btn-join">Join friends</button>
-      <div class="join-status" id="join-status">
+      <button class="btn" id="btn-create" data-mode="multi">Create room</button>
+      <label for="join-code" id="join-code-label" data-mode="multi">Join a room</label>
+      <input id="join-code" data-mode="multi" class="room" maxlength="4" placeholder="ABCD" autocomplete="off" />
+      <button class="btn teal" id="btn-join" data-mode="multi">Join friends</button>
+      <div class="join-status" id="join-status" data-mode="multi">
         <div class="join-status-row">
           <span class="join-dot"></span>
           <span id="join-status-text">Connecting…</span>
         </div>
         <div class="join-bar"><i></i></div>
       </div>
-      <button class="btn ghost" id="btn-solo">Duel vs bot</button>
+      <button class="btn" id="btn-solo" data-mode="solo">Duel vs bot</button>
       <button class="btn ghost" id="btn-invite-leave" type="button" style="display:none;margin-top:10px">Leave this invite</button>
       <div class="error" id="home-error"></div>
       <p class="hint" id="home-hint">Load bullets → Single, Twin, or Triple fire. Boosts & fusions. ⚡ fills every 5s.</p>
@@ -3865,7 +3865,7 @@
     // Patch kit showScreen so loadout works from bindHome paths
     MG.showScreen = showScreen;
 
-    const boot = MG.init({ hubHref: "index.html", nameKey: "bullet-name", maxPlayers: MAX_PLAYERS });
+    const boot = MG.init({ hubHref: "index.html", nameKey: "bullet-name", maxPlayers: MAX_PLAYERS, modes: { soloSub: "Duel against a bot", multiSub: "Duel a friend — create or join a room" } });
     MG.bindHome({
       onCreate: createRoom,
       onJoin: (code) => joinRoom(code || boot.roomParam || ($("join-code") && $("join-code").value)),

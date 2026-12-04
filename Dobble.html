@@ -452,24 +452,24 @@
       <input id="name" maxlength="16" placeholder="Enter your name" autocomplete="nickname" required />
       <label>Edition</label>
       <div class="editions" id="home-editions"></div>
-      <button class="btn" id="btn-create">Create room</button>
-      <div class="row">
+      <button class="btn" id="btn-create" data-mode="multi">Create room</button>
+      <div class="row" data-mode="multi">
         <div style="flex:1">
           <label for="join-code">Join a room</label>
           <input id="join-code" class="room" maxlength="4" placeholder="ABCD" autocomplete="off" />
         </div>
       </div>
-      <button class="btn teal" id="btn-join">Join friends</button>
-      <div class="join-status" id="join-status">
+      <button class="btn teal" id="btn-join" data-mode="multi">Join friends</button>
+      <div class="join-status" id="join-status" data-mode="multi">
         <div class="join-status-row">
           <span class="join-dot"></span>
           <span id="join-status-text">Connecting…</span>
         </div>
         <div class="join-bar"><i></i></div>
       </div>
-      <button class="btn ghost" id="btn-solo">Practice solo</button>
+      <button class="btn" id="btn-solo" data-mode="solo">Practice solo</button>
       <div class="error" id="home-error"></div>
-      <p class="hint" id="home-hint">Share a 4-letter room code. Friends open this same page and join. Hosting works on GitHub Pages, Netlify, or any static HTTPS site.</p>
+      <p class="hint" id="home-hint" data-mode="multi">Share a 4-letter room code. Friends open this same page and join. Hosting works on GitHub Pages, Netlify, or any static HTTPS site.</p>
     </div>
   </div>
 
