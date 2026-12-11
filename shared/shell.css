@@ -570,3 +570,34 @@ body.invite-join #screen-home .mode-back { display: none !important; }
   cursor: pointer;
 }
 .mode-back:hover { opacity: 1; text-decoration: underline; }
+
+/* ---------- CrazyGames build (kit adds html.on-crazygames, body.chat-off, body.cg-muted) ---------- */
+html.on-crazygames .all-games { display: none !important; }
+body.chat-off #btn-mic-lobby,
+body.chat-off #btn-mic-game { display: none !important; }
+body.cg-muted #btn-mute { opacity: .55; }
+
+/* ---------- first-game coach bubble ---------- */
+.mg-coach-ring {
+  position: fixed; z-index: 9998; pointer-events: none;
+  border-radius: 16px; border: 3px solid #ffd54a;
+  box-shadow: 0 0 0 4px rgba(255, 213, 74, .25), 0 0 24px rgba(255, 213, 74, .55);
+  animation: mg-coach-pulse 1.4s ease-in-out infinite;
+}
+@keyframes mg-coach-pulse { 50% { box-shadow: 0 0 0 9px rgba(255, 213, 74, .12), 0 0 30px rgba(255, 213, 74, .7); } }
+.mg-coach {
+  position: fixed; z-index: 9999; max-width: min(320px, calc(100vw - 16px));
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+  padding: 10px 12px; border-radius: 14px;
+  background: #1d1f2b; color: #fff; font: 600 15px/1.35 system-ui, sans-serif;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
+}
+.mg-coach-txt { flex: 1 1 180px; }
+.mg-coach-ok {
+  border: 0; border-radius: 10px; padding: 7px 14px; cursor: pointer;
+  background: #ffd54a; color: #1d1f2b; font: 700 14px system-ui, sans-serif;
+}
+.mg-coach-dots { flex-basis: 100%; display: flex; gap: 5px; }
+.mg-coach-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .3); }
+.mg-coach-dots i.on { background: #ffd54a; }
+@media (prefers-reduced-motion: reduce) { .mg-coach-ring { animation: none; } }

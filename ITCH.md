@@ -25,7 +25,7 @@ The zip has **`index.html` at the root** (hub), plus every game HTML file, `shar
 4. Check **This file will be played in the browser**
 5. Embed size (suggested): **1280 × 720** (or `100%` width × `720`)
 6. Viewport: enable **Mobile friendly** if available
-7. Tags ideas: `html5`, `multiplayer`, `browser`, `cards`, `uno`, `party`, `p2p`
+7. Tags ideas: `html5`, `multiplayer`, `browser`, `cards`, `party`, `p2p`
 8. Description: link your live Netlify build if you want: https://myminigames.netlify.app/
 
 ## Notes

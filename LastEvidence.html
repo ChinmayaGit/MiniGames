@@ -1370,7 +1370,7 @@
     const setJoinStatus = MiniGames.setJoinStatus;
     const inviteUrl = () => MiniGames.inviteUrl(state.room);
     let turnIce = [];
-    try { turnIce = JSON.parse(localStorage.getItem("uno-turn-ice") || "[]") || []; } catch (e) { turnIce = []; }
+    try { turnIce = JSON.parse(localStorage.getItem("mg-turn-ice") || "[]") || []; } catch (e) { turnIce = []; }
     const peerOptions = () => MiniGames.peerOptions(turnIce);
 
     const state = {
@@ -1741,7 +1741,6 @@
         setView("board");
         state.seenRoll = view.rollNonce; state.seenReveal = view.reveal ? view.reveal.nonce : 0;
         try { state.marks = JSON.parse(localStorage.getItem("lastevidence-marks-" + view.gameId) || "{}"); } catch (e) {}
-        if (!localStorage.getItem("lastevidence-seen-help")) { $("help-pick").classList.add("show"); localStorage.setItem("lastevidence-seen-help", "1"); }
       }
       showScreen("game");
       renderGame(view);
@@ -2386,6 +2385,10 @@
       nameKey: "lastevidence-name",
       hubHref: "index.html",
       maxPlayers: MAX_PLAYERS,
+      coach: [
+        { el: "#banner", text: "Your turn: tap Roll, then tap a glowing room to walk in." },
+        { el: "#board", text: "In a room, pick 2 cards to ask about. Cross off what you learn — first correct Accuse wins!" },
+      ],
       setBusy(v) { state.connecting = v; },
       isBusy() { return state.connecting; },
     });

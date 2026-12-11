@@ -54,7 +54,7 @@ Right approach: **two coordinate systems** + one authoritative state machine.
 | --- | --- | --- | --- |
 | Central game server | Easy anti-cheat | Cost, latency, deploy | Skip for a static Netlify site |
 | Fully peer CRDT | No host | Conflict hell for turns | Too heavy |
-| **Host browser = room** | Zero backend, simple turns | Host tab must stay open | **Chosen** (same as Uno/Dobble in this repo) |
+| **Host browser = room** | Zero backend, simple turns | Host tab must stay open | **Chosen** (same as Dobble in this repo) |
 
 **Pattern:** guests send *actions* (`play`, `draw`, `caught`…). Host runs `applyPlay` / `legalPlays`, then `playerView(game, id)` strips other players’ cards and pushes state.
 
@@ -85,7 +85,7 @@ tip = open attach points on a node (blockTop / blockSide / blockFace)
 | Occupancy | Map of `(x,y,z) → node` | “Sparse 3D grid keyed by cell address” |
 | Tips | Open faces per node | “Frontier of legal moves” |
 | Hands / deck | Arrays | Classic card state |
-| Pending K/J | Counters on game | Stacked effects like Uno draw-twos |
+| Pending K/J | Counters on game | Stacked draw effects |
 
 **Invariants**
 

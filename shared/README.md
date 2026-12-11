@@ -21,7 +21,7 @@ Files: `boot.css` · `shell.css` · `kit.js`
 | NAT / same-ISP fails | `wifiHint`, optional TURN via `peerOptions` |
 | Invite links hide Create forever | `stripRoomFromUrl` + `clearInviteHome` on Leave |
 | Link/QR still shows Create / Solo | `setInviteHome(room)` — **kit `init` does this automatically** |
-| Room ID collisions across games | **Per-game Peer prefix** (`unohost-`, `dobblehost-`, …) |
+| Room ID collisions across games | **Per-game Peer prefix** (`dobblehost-`, `cubestacchost-`, …) |
 
 ---
 
@@ -30,7 +30,7 @@ Files: `boot.css` · `shell.css` · `kit.js`
 ```
 index.html (hub)
     │
-    ├─ Dobble.html / Uno.html / unoflip.html / Cubestacc.html
+    ├─ Dobble.html / Cubestacc.html / Bullet.html / LastEvidence.html
     ├─ docs/          (architecture notes)
     ├─ assets/icons/  (SVGs)
     ├─ assets/images/ (reference art)
@@ -89,3 +89,26 @@ Every game's home screen opens on a two-button chooser (**Solo play** · **Multi
 ## Summary
 
 > The shared kit is the multiplayer shell for this collection; each game is a rules and board plugin.
+## First-game coach
+
+`MiniGames.init({ coach: [{ el: "#hand", text: "…" }, …] })` shows a one-line bubble with a pulsing ring around `el` the first time the player reaches the game screen. It advances on **Next / Got it** or when the player taps the highlighted element, and it never shows again (`<prefix>coached`). A step can name another phase, e.g. `{ phase: "loadout", el: … }` in Bullet.
+
+## CrazyGames build
+
+`scripts/build-crazygames.sh [Game …]` writes `dist/crazygames/<Game>.zip`: the game as `index.html`, `shared/`, only the `assets/` folders it uses, and the CrazyGames SDK v3 `<script>` in `<head>`. The kit's CrazyGames code only runs when that SDK is on the page, so the Netlify and itch builds are unchanged.
+
+What the kit does on CrazyGames:
+
+| Requirement | How |
+| --- | --- |
+| Full gameplay in ≤ 1 click | On a first visit it starts a solo game straight away. The coach bubble explains the first move |
+| Data Module (progress save) | The game's own settings (`<prefix>*` localStorage keys and `minigames-zoom`, not seat tokens or session keys) are mirrored into one `SDK.data` item, `mg-save`, and restored on load |
+| Username | The CrazyGames username fills the name box (and updates on login). Guests get `PlayerNNN`, so no typing is needed |
+| Mute | `settings.muteAudio` suspends every `AudioContext` and media element, blocks `resume()`, and overrides the in-game 🔊 button |
+| Chat | `settings.disableChat` sets `body.chat-off`, hides the mic buttons, stops the mic and rejects voice calls (`MiniGames.onChatChange`, `MiniGames.chatDisabled()`) |
+| Gameplay events | `gameplayStart/Stop` follow `body[data-phase]`; `loadingStart/Stop` wrap boot |
+| Rooms and invites | `updateRoom` (joinable only in the lobby), `leftRoom` on home, QR and Copy link use `SDK.game.inviteLink`. Invite params and the join-room listener reuse the `?room=` auto-join |
+| Instant multiplayer | `isInstantMultiplayer` → straight into a new private room |
+| No hub links | `.all-games` links are hidden |
+
+Test a zip locally: unzip it, serve the folder over http, and open `index.html?useLocalSdk=true`.

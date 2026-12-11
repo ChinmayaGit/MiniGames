@@ -3698,7 +3698,13 @@
       state.leaving = false;
     }
 
-    MG.init({ nameKey: "cubestacc-name", hubHref: "index.html", maxPlayers: MAX_PLAYERS });
+    MG.init({
+      nameKey: "cubestacc-name", hubHref: "index.html", maxPlayers: MAX_PLAYERS,
+      coach: [
+        { el: "#hand", text: "Tap a glowing cube, then tap where it fits on the stack (or drag it)." },
+        { el: "#btn-draw", text: "Nothing fits? Draw a cube. First to empty their hand wins!" },
+      ],
+    });
     syncUiMode();
     window.addEventListener("resize", () => {
       invalidateMetrics();

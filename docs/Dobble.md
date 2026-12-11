@@ -40,7 +40,7 @@ Technical notes on the **finite-geometry deck**, match validation, and **host-au
          └──────────────────────┘
 ```
 
-Same lobby pattern as Uno / Cubestacc: 4-letter code → `dobblehost-ABCD`, invite `?room=`, QR, host tab must stay open.
+Same lobby pattern as Cubestacc / Bullet: 4-letter code → `dobblehost-ABCD`, invite `?room=`, QR, host tab must stay open.
 
 ---
 
@@ -72,6 +72,12 @@ At deal, host shuffles a bijection `{0…56} → emoji IDs` for the chosen pack 
 intersection(cardA, cardB)  // on indices
 → same unique match after emoji remap
 ```
+
+**Icon style button (😀 → 🟧 → 🔷, next to dark mode):** each player can switch their own view between normal emoji, flat icons and low-poly icons. It works with every edition and is saved on the device. Each emoji is drawn once to a 128px canvas, restyled in the browser and cached as a data URL, so nothing extra is downloaded:
+- **Flat:** k-means picks 4 colours per icon, then a 5×5 majority filter removes shading, leaving solid shapes with crisp edges.
+- **Poly:** a jittered 16×16 triangle mesh. Each triangle is filled with the average colour under it, with slight facet shading.
+
+Only the look changes: indices, matching and networking are untouched. The style is never sent over the network, so players in one room can each use a different style.
 
 **Rationale:** “Themes are a skinning layer over stable IDs — like i18n keys vs translated strings.”
 

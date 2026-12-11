@@ -296,6 +296,14 @@
       transform: translate(-50%, -50%) scale(1.12);
       outline: none;
     }
+    @media (max-width: 480px) {
+      #screen-game .topbar { gap: 6px; }
+      #screen-game .topbar-actions { gap: 5px; flex-wrap: nowrap; }
+      #screen-game button.icon-btn { width: 36px; height: 36px; font-size: 16px; }
+      #screen-game #btn-game-leave { padding: 8px 12px; font-size: 14px; }
+      #screen-game .code-pill { padding: 6px 10px; letter-spacing: .12em; }
+    }
+    .sym img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; display: block; }
     .sym.match {
       animation: pop .55s ease;
       z-index: 2;
@@ -525,6 +533,7 @@
         <button class="btn row ghost" id="btn-game-leave" type="button">Leave</button>
         <button class="icon-btn" id="btn-mute" title="Mute sounds">🔊</button>
         <button class="icon-btn" id="btn-help" title="How to play" type="button">?</button>
+        <button class="icon-btn" id="btn-iconstyle" title="Icon style" aria-label="Icon style" type="button">😀</button>
         <button class="icon-btn theme-toggle" id="btn-theme" title="Toggle dark mode" type="button">🌙</button>
       </div>
     </div>
@@ -764,7 +773,13 @@
         const btn = document.createElement("button");
         btn.className = "sym" + (item.id === highlight ? " match" : "");
         btn.type = "button";
-        btn.textContent = currentSymbols()[item.id];
+        const ch = currentSymbols()[item.id];
+        const src = iconStyle !== "emoji" ? styledIcon(ch, iconStyle) : null;
+        if (src) {
+          const img = document.createElement("img");
+          img.src = src; img.alt = ch; img.draggable = false;
+          btn.append(img);
+        } else btn.textContent = ch;
         btn.style.setProperty("--x", item.x + "%");
         btn.style.setProperty("--y", item.y + "%");
         btn.style.setProperty("--s", item.s);
@@ -892,7 +907,7 @@
     const netLogs = [];
     let turnIce = [];
     try {
-      const raw = localStorage.getItem("uno-turn-ice");
+      const raw = localStorage.getItem("mg-turn-ice");
       if (raw) turnIce = JSON.parse(raw) || [];
     } catch (e) { turnIce = []; }
     (function loadNetLogs() {
@@ -952,8 +967,8 @@
         toast("Enter Metered app name and API key");
         return;
       }
-      try { localStorage.setItem("uno-turn-app", app); } catch (e) {}
-      try { localStorage.setItem("uno-turn-key", key); } catch (e) {}
+      try { localStorage.setItem("mg-turn-app", app); } catch (e) {}
+      try { localStorage.setItem("mg-turn-key", key); } catch (e) {}
       netlog("turn fetch", app);
       try {
         const url = "https://" + app + ".metered.live/api/v1/turn/credentials?apiKey=" + encodeURIComponent(key);
@@ -962,7 +977,7 @@
         const ice = await res.json();
         if (!Array.isArray(ice) || !ice.length) throw new Error("empty iceServers");
         turnIce = ice;
-        try { localStorage.setItem("uno-turn-ice", JSON.stringify(ice)); } catch (e) {}
+        try { localStorage.setItem("mg-turn-ice", JSON.stringify(ice)); } catch (e) {}
         netlog("turn saved", iceSummary());
         toast("TURN saved. Tap Test ICE — look for relay. Then join again.");
         renderDebugLog();
@@ -1061,10 +1076,136 @@
 
     function openDebug() {
       netlog("debug open", netInfo(), iceSummary());
-      try { $("turn-app").value = localStorage.getItem("uno-turn-app") || ""; } catch (e) {}
-      try { $("turn-key").value = localStorage.getItem("uno-turn-key") || ""; } catch (e) {}
+      try { $("turn-app").value = localStorage.getItem("mg-turn-app") || ""; } catch (e) {}
+      try { $("turn-key").value = localStorage.getItem("mg-turn-key") || ""; } catch (e) {}
       $("debug-pick").classList.add("show");
       renderDebugLog();
+    }
+
+    /* ---------- icon styles: draw the emoji on a canvas, then restyle it ----------
+       flat: crisp edges, every colour snapped to a small flat palette (no gradients or shading)
+       poly: low-poly facets — a jittered triangle mesh, each triangle filled with the average colour under it */
+    const ICON_STYLES = { emoji: { icon: "😀", label: "Emoji icons" }, flat: { icon: "🟧", label: "Flat icons" }, poly: { icon: "🔷", label: "Poly icons" } };
+    let iconStyle = "emoji";
+    try { const v = localStorage.getItem("dobble-iconstyle"); if (ICON_STYLES[v]) iconStyle = v; } catch (e) {}
+    const ICON_PX = 128;
+    const iconCache = new Map();
+    function emojiCanvas(ch) {
+      const c = document.createElement("canvas");
+      c.width = c.height = ICON_PX;
+      const g = c.getContext("2d", { willReadFrequently: true });
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.font = Math.round(ICON_PX * 0.8) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+      g.fillText(ch, ICON_PX / 2, ICON_PX / 2 + ICON_PX * 0.05);
+      return { c, g, data: g.getImageData(0, 0, ICON_PX, ICON_PX) };
+    }
+    function rgb2hsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+      if (mx === mn) return [0, 0, l];
+      const d = mx - mn, s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      const h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      return [h / 6, s, l];
+    }
+    function hsl2rgb(h, s, l) {
+      if (!s) return [l * 255, l * 255, l * 255];
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+      const f = (t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+      return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255];
+    }
+    function flatIcon(ch) {
+      // 1) each icon keeps only its 4 main colours (k-means), made a little bolder
+      // 2) a majority filter removes speckles and soft shading, so you get solid flat shapes with crisp edges
+      const { c, g, data } = emojiCanvas(ch);
+      const d = data.data, W = ICON_PX, K = 4;
+      const px = [];
+      for (let i = 0; i < d.length; i += 8) if (d[i + 3] > 140) px.push([d[i], d[i + 1], d[i + 2]]);
+      if (!px.length) return null;
+      px.sort((p, q) => (p[0] + p[1] + p[2]) - (q[0] + q[1] + q[2]));
+      let cent = [...Array(K)].map((_, k) => px[Math.floor((k + 0.5) / K * px.length)].slice());
+      const near = (r, gg, b) => { let bi = 0, bd = Infinity; cent.forEach((m, k) => { const dd = (m[0] - r) ** 2 + (m[1] - gg) ** 2 + (m[2] - b) ** 2; if (dd < bd) { bd = dd; bi = k; } }); return bi; };
+      for (let it = 0; it < 8; it++) {
+        const sum = cent.map(() => [0, 0, 0, 0]);
+        px.forEach(([r, gg, b]) => { const k = near(r, gg, b); sum[k][0] += r; sum[k][1] += gg; sum[k][2] += b; sum[k][3]++; });
+        cent = cent.map((m, k) => sum[k][3] ? [sum[k][0] / sum[k][3], sum[k][1] / sum[k][3], sum[k][2] / sum[k][3]] : m);
+      }
+      const pal = cent.map(([r, gg, b]) => { let [h, sat, l] = rgb2hsl(r, gg, b); if (sat > 0.15) sat = Math.min(1, sat * 1.25 + 0.05); return hsl2rgb(h, sat, l); });
+      let lab = new Int8Array(W * W).fill(-1);
+      for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        if (d[i + 3] >= 128) lab[y * W + x] = near(d[i], d[i + 1], d[i + 2]);
+      }
+      for (let pass = 0; pass < 2; pass++) {
+        const out = new Int8Array(lab);
+        for (let y = 2; y < W - 2; y++) for (let x = 2; x < W - 2; x++) {
+          if (lab[y * W + x] < 0) continue;
+          const cnt = [0, 0, 0, 0];
+          for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const l = lab[(y + dy) * W + x + dx]; if (l >= 0) cnt[l]++; }
+          let best = lab[y * W + x];
+          cnt.forEach((n, k) => { if (n > cnt[best]) best = k; });
+          out[y * W + x] = best;
+        }
+        lab = out;
+      }
+      for (let j = 0; j < W * W; j++) {
+        const i = j * 4;
+        if (lab[j] < 0) { d[i + 3] = 0; continue; }
+        const col = pal[lab[j]];
+        d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
+      }
+      g.putImageData(data, 0, 0);
+      return c.toDataURL();
+    }
+    function polyIcon(ch) {
+      const { c, g, data } = emojiCanvas(ch);
+      const d = data.data;
+      const G = 16, cell = ICON_PX / G;
+      const rng = mulberry32([...ch].reduce((h, x) => (h * 31 + x.codePointAt(0)) >>> 0, 7));
+      const V = [];
+      for (let y = 0; y <= G; y++) for (let x = 0; x <= G; x++) {
+        const edge = x === 0 || y === 0 || x === G || y === G;
+        V.push([x * cell + (edge ? 0 : (rng() - 0.5) * cell * 0.7), y * cell + (edge ? 0 : (rng() - 0.5) * cell * 0.7)]);
+      }
+      const v = (x, y) => V[y * (G + 1) + x];
+      const tris = [];
+      for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+        const a = v(x, y), b = v(x + 1, y), cc = v(x + 1, y + 1), e = v(x, y + 1);
+        if ((x + y) % 2) { tris.push([a, b, cc], [a, cc, e]); } else { tris.push([a, b, e], [b, cc, e]); }
+      }
+      g.clearRect(0, 0, ICON_PX, ICON_PX);
+      const side = (p, q, r) => (p[0] - r[0]) * (q[1] - r[1]) - (q[0] - r[0]) * (p[1] - r[1]);
+      for (const t of tris) {
+        const minX = Math.max(0, Math.floor(Math.min(t[0][0], t[1][0], t[2][0]))), maxX = Math.min(ICON_PX - 1, Math.ceil(Math.max(t[0][0], t[1][0], t[2][0])));
+        const minY = Math.max(0, Math.floor(Math.min(t[0][1], t[1][1], t[2][1]))), maxY = Math.min(ICON_PX - 1, Math.ceil(Math.max(t[0][1], t[1][1], t[2][1])));
+        let r = 0, gg = 0, b = 0, aSum = 0, n = 0;
+        for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
+          const pt = [x + 0.5, y + 0.5];
+          const d1 = side(pt, t[0], t[1]), d2 = side(pt, t[1], t[2]), d3 = side(pt, t[2], t[0]);
+          if ((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)) continue;
+          const i = (y * ICON_PX + x) * 4, al = d[i + 3];
+          r += d[i] * al; gg += d[i + 1] * al; b += d[i + 2] * al; aSum += al; n++;
+        }
+        if (!n || aSum / n < 255 * 0.45) continue;
+        // facet shading: light from the top-left, so each triangle gets a slightly different tone
+        const nx = (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]) - (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]);
+        const shade = 1 + (((t[0][0] + t[1][0] + t[2][0]) % cell) / cell - 0.5) * 0.16 + (nx > 0 ? 0.06 : -0.06);
+        const col = [r / aSum, gg / aSum, b / aSum].map((x) => Math.max(0, Math.min(255, Math.round(x * shade))));
+        g.fillStyle = g.strokeStyle = "rgb(" + col.join(",") + ")";
+        g.lineWidth = 0.8;
+        g.beginPath(); g.moveTo(t[0][0], t[0][1]); g.lineTo(t[1][0], t[1][1]); g.lineTo(t[2][0], t[2][1]); g.closePath();
+        g.fill(); g.stroke();
+      }
+      return c.toDataURL();
+    }
+    function styledIcon(ch, style) {
+      const key = style + ":" + ch;
+      if (!iconCache.has(key)) {
+        let url = null;
+        try { url = style === "flat" ? flatIcon(ch) : style === "poly" ? polyIcon(ch) : null; } catch (e) { url = null; }
+        iconCache.set(key, url);
+      }
+      return iconCache.get(key);
     }
 
     function editionById(id) {
@@ -1770,6 +1911,9 @@
       nameKey: "dobble-name",
       hubHref: "index.html",
       maxPlayers: MAX_PLAYERS,
+      coach: [
+        { el: "#card-center", text: "One symbol is on BOTH cards. Spot it and tap it on your card — fast!" },
+      ],
       setBusy(v) { state.connecting = v; },
       isBusy() { return state.connecting; },
     });
@@ -1809,6 +1953,22 @@
       if (metaTheme) metaTheme.setAttribute("content", dark ? "#141018" : "#ffcc33");
       try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch (e) {}
     }
+    /* icon style (each player's own view): emoji → flat → poly */
+    function applyIconStyle(next, announce) {
+      iconStyle = ICON_STYLES[next] ? next : "emoji";
+      try { localStorage.setItem("dobble-iconstyle", iconStyle); } catch (e) {}
+      const cur = ICON_STYLES[iconStyle];
+      $("btn-iconstyle").textContent = cur.icon;
+      $("btn-iconstyle").title = cur.label + " — tap to change";
+      $("btn-iconstyle").setAttribute("aria-label", cur.label + ". Tap to change icon style");
+      if (state.view && state.view.phase === "playing") applyView(state.view);
+      paintHomeDecor();
+      if (announce) toast(cur.icon + " " + cur.label);
+    }
+    $("btn-iconstyle").onclick = () => {
+      const order = Object.keys(ICON_STYLES);
+      applyIconStyle(order[(order.indexOf(iconStyle) + 1) % order.length], true);
+    };
     $("btn-theme").onclick = () => {
       applyTheme(document.body.classList.contains("dark") ? "light" : "dark");
     };
@@ -1834,6 +1994,7 @@
       }
     });
     applyTheme(localStorage.getItem(THEME_KEY) || "light");
+    applyIconStyle(iconStyle, false);
 
     try {
       const params = new URLSearchParams(location.search);

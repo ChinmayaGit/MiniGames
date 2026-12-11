@@ -20,7 +20,7 @@ A murder-mystery deduction game in one HTML file (`LastEvidence.html`). It's the
 | Refuting is confusing | The refuter gets a modal with **only their matching cards**. With one match, it says "you must show it" |
 | Notebook bookkeeping | **Smart notebook**: your own cards, cards shown to you and logical deductions are crossed out automatically, and the envelope card is starred |
 | When to accuse? | When one card per category is left, the banner and the Accuse button get a ⭐ and the picker pre-selects them |
-| First run | A 5-step "How to play" opens automatically once, and a 3-icon summary sits on the home screen |
+| First run | A two-step coach bubble points at Roll and then the board (shown once). The full "How to play" stays one tap away, and a 3-icon summary sits on the home screen |
 
 The smart notebook can be switched off in the lobby by groups who want to track cards by hand. Manual marks (✗ / ? / ✓) always work on top.
 

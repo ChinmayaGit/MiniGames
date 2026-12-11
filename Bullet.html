@@ -3865,7 +3865,12 @@
     // Patch kit showScreen so loadout works from bindHome paths
     MG.showScreen = showScreen;
 
-    const boot = MG.init({ hubHref: "index.html", nameKey: "bullet-name", maxPlayers: MAX_PLAYERS, modes: { soloSub: "Duel against a bot", multiSub: "Duel a friend — create or join a room" } });
+    const boot = MG.init({ hubHref: "index.html", nameKey: "bullet-name", maxPlayers: MAX_PLAYERS, modes: { soloSub: "Duel against a bot", multiSub: "Duel a friend — create or join a room" },
+      coach: [
+        { phase: "loadout", el: "#loadout-grid", text: "Pick any 3 bullets — gold ones combine into fusions. Then tap Enter battle." },
+        { el: "#hand-bullets", text: "Tap bullets to load them into your gun." },
+        { el: "#action-bar", text: "Fire at your rival! ⚡ energy refills every 5s — empty their health to win." },
+      ] });
     MG.bindHome({
       onCreate: createRoom,
       onJoin: (code) => joinRoom(code || boot.roomParam || ($("join-code") && $("join-code").value)),
